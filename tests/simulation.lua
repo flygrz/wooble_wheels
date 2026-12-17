@@ -33,6 +33,14 @@ return function(sim)
 	s.x, s.z, s.speed = 0, 0, 9
 	for _ = 1, 30 do sim.step(s, {up = true}, 0.05) end
 	assert(s.speed <= 4.001, "grass did not slow the kart")
+	s.x, s.z, s.speed = 0, 0, 9
+	for _ = 1, 30 do
+		s.x, s.z = 0, 0
+		sim.step(s, {up = true}, 0.05)
+	end
+	assert(s.speed <= 3.001, "river did not slow the kart")
+	assert(sim.on_road(0, -22) and not sim.on_water(0, -22),
+		"bridge did not count as road")
 	s.x, s.z, s.yaw, s.speed = 35, -22, -math.pi / 2, 9
 	sim.step(s, {up = true}, 0.25)
 	assert(s.x <= 35, "kart escaped the track")

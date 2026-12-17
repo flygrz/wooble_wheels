@@ -16,25 +16,36 @@ node("road", "Road", "default_stone.png")
 node("rail", "Guardrail", "default_wood.png")
 node("marker", "Checkpoint", "default_steel_block.png^[colorize:#ffd43b:110")
 node("finish", "Finish line", "default_steel_block.png")
-dofile(path .. "/track.lua")
+node("bridge", "Bridge planks", "default_wood.png")
+minetest.register_node("ww_race:river", {
+	description = "River", drawtype = "glasslike", tiles = {"default_river_water.png"},
+	use_texture_alpha = "blend", paramtype = "light", sunlight_propagates = true,
+	walkable = false, pointable = false, groups = {unbreakable = 1},
+})
+local flowers = {"rose", "dandelion_yellow", "geranium", "viola", "tulip"}
+for _, flower in ipairs(flowers) do
+	minetest.register_node("ww_race:flower_" .. flower, {
+		description = "Meadow flower", drawtype = "plantlike",
+		tiles = {"flowers_" .. flower .. ".png"}, inventory_image = "flowers_" .. flower .. ".png",
+		visual_scale = 1.8, paramtype = "light", sunlight_propagates = true,
+		walkable = false, pointable = false, groups = {unbreakable = 1},
+	})
+end
+local track = dofile(path .. "/track.lua")
 
 minetest.register_entity("ww_race:kart", {
 	initial_properties = {
 		physical = false, pointable = false, static_save = false,
-		visual = "mesh", mesh = "carts_cart.b3d", textures = {"carts_cart.png"},
+		visual = "mesh", mesh = "carts_cart.b3d",
+		textures = {"carts_cart.png^[colorize:#cc2222:120"},
 		visual_size = {x = 1.5, y = 1.5},
 	},
 })
 
-minetest.register_entity("ww_race:wheel", {
+minetest.register_entity("ww_race:part", {
 	initial_properties = {
 		physical = false, pointable = false, static_save = false,
-		visual = "cube", visual_size = {x = 0.4, y = 0.4},
-		textures = {
-			"default_stone.png^[colorize:#111111:200", "default_stone.png^[colorize:#111111:200",
-			"default_stone.png^[colorize:#111111:200", "default_stone.png^[colorize:#111111:200",
-			"default_stone.png^[colorize:#111111:200", "default_stone.png^[colorize:#111111:200",
-		},
+		visual = "cube",
 	},
 })
 
@@ -44,7 +55,7 @@ local joining = {}
 local function cleanup(name)
 	local session = players[name]
 	if not session then return end
-	for _, wheel in ipairs(session.wheels) do wheel:remove() end
+	for _, part in ipairs(session.parts) do part:remove() end
 	if session.kart then session.kart:remove() end
 	players[name] = nil
 end
@@ -80,19 +91,34 @@ local function start(player)
 		minetest.chat_send_player(name, "Could not create your kart. Please reconnect.")
 		return
 	end
-	local session = {kart = kart, wheels = {}, state = sim.new(), restart_down = false}
+	local session = {kart = kart, parts = {}, state = sim.new(), restart_down = false}
 	players[name] = session
-	for _, x in ipairs({-7, 7}) do
+	local function add_part(pos, size, texture)
+		local part = minetest.add_entity(kart:get_pos(), "ww_race:part")
+		if not part then
+			minetest.log("error", "[ww_race] Could not create a kart part for " .. name)
+			return
+		end
+		part:set_properties({visual_size = size, textures = {
+			texture, texture, texture, texture, texture, texture,
+		}})
+		part:set_attach(kart, "", pos, {x = 0, y = 0, z = 0})
+		table.insert(session.parts, part)
+	end
+	for _, x in ipairs({-8, 8}) do
 		for _, z in ipairs({-6, 6}) do
-			local wheel = minetest.add_entity(kart:get_pos(), "ww_race:wheel")
-			if wheel then
-				wheel:set_attach(kart, "", {x = x, y = -5, z = z}, {x = 0, y = 0, z = 0})
-				table.insert(session.wheels, wheel)
-			else
-				minetest.log("error", "[ww_race] Could not create a kart wheel for " .. name)
-			end
+			add_part({x = x, y = -4, z = z}, {x = 0.36, y = 0.62, z = 0.62},
+				"default_coal_block.png")
+			add_part({x = x * 1.24, y = -4, z = z}, {x = 0.06, y = 0.25, z = 0.25},
+				"default_steel_block.png")
 		end
 	end
+	for _, z in ipairs({-10, 10}) do
+		add_part({x = 0, y = -4, z = z}, {x = 1.9, y = 0.18, z = 0.18},
+			"default_steel_block.png")
+	end
+	add_part({x = 0, y = -1, z = 7}, {x = 1.15, y = 0.22, z = 0.55},
+		"default_steel_block.png^[colorize:#e52b2b:150")
 	player:set_properties({
 		visual = "mesh", mesh = "character.b3d", textures = {"character.png"},
 		visual_size = {x = 1, y = 1}, pointable = false,
@@ -123,6 +149,7 @@ minetest.register_on_joinplayer(function(player)
 	local request = {attempts = 0}
 	joining[name] = request
 	player:override_day_night_ratio(1)
+	track.upgrade()
 	local spawn_ground = {x = -5, y = 0, z = -22}
 	local function load_spawn()
 		if joining[name] ~= request then return end
@@ -182,6 +209,7 @@ end)
 
 if minetest.settings:get_bool("ww_run_tests", false) then
 	dofile(path .. "/../../tests/simulation.lua")(sim)
-	minetest.log("action", "[ww_race] Simulation tests passed")
+	dofile(path .. "/../../tests/track.lua")(track, sim)
+	minetest.log("action", "[ww_race] Simulation and track tests passed")
 	minetest.request_shutdown("Tests passed", false, 0)
 end

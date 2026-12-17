@@ -19,6 +19,10 @@ function sim.on_road(x, z)
 		and (math.abs(x) >= 25 or math.abs(z) >= 17)
 end
 
+function sim.on_water(x, z)
+	return math.abs(x) < 4.5 and not sim.on_road(x, z)
+end
+
 function sim.crossed(gate, old, new)
 	local a = (old[gate.axis] - gate.value) * gate.direction
 	local b = (new[gate.axis] - gate.value) * gate.direction
@@ -54,7 +58,8 @@ function sim.step(state, controls, dt)
 	while remaining > 0 and not state.finished do
 		local step = math.min(remaining, 0.05)
 		remaining = remaining - step
-		local limit = sim.on_road(state.x, state.z) and 9 or 4
+		local limit = sim.on_road(state.x, state.z) and 9
+			or (sim.on_water(state.x, state.z) and 3 or 4)
 		local target = controls.up and limit or 0
 		local rate = target > state.speed and 5 or 7
 		if state.speed < target then
