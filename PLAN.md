@@ -1,0 +1,404 @@
+# Wobble Wheels — Assessment and Development Plan
+
+## 1. Project summary
+
+**Wobble Wheels** is a child-friendly, arcade-style kart racing game for
+Luanti. The repository slug requested for the project is `wooble_wheels`.
+The game will use a Minetest-style voxel look, short Micro Machines-inspired
+courses, six predefined drivers, six themed tracks, and forgiving three-lap
+races for players aged roughly 5–10.
+
+The result must be an original Luanti game suitable for publication on
+ContentDB. It must not depend on, copy, or present itself as a clone of
+Minecraft, Wacky Wheels, Micro Machines, or the `kartcar` mod. Those names
+describe visual or genre references in the brief, not assets or source code
+to reproduce.
+
+## 2. Initial feasibility assessment
+
+### Feasible
+
+- A compact standalone Luanti game with a custom race simulation, menus, HUD,
+  tracks, audio, touch controls, and controller mappings.
+- Forgiving arcade driving without brakes, weapons, or an intricate vehicle
+  simulation.
+- Three-lap short tracks, six drivers, six environments, rankings, minimap,
+  rear-view mirror, and configurable audio.
+- Two independent game instances on one computer by giving each instance its
+  own bind, config, port, save, and world data.
+
+### Constraints and risks
+
+- Luanti has no native split-screen. Two instances must be coordinated as
+  separate local processes; true shared-screen rendering is out of scope.
+- In-engine vehicle synchronization, collision recovery, and controller
+  behavior require real-device and child playtesting.
+- Reusing Minetest/Luanti assets is only safe when each file's origin and
+  license are recorded and its license permits the intended redistribution.
+- A rear-view mirror is potentially expensive and complicated in Luanti.
+  A first implementation should therefore be optional and may use a separate,
+  reduced-complexity scene or update at a lower rate.
+- Polished 3D assets, music, six complete tracks, and broad input support are
+  the largest production costs.
+- ContentDB acceptance is a release gate. AI use must be disclosed accurately;
+  generated creative media must be avoided unless policy and provenance are
+  later confirmed.
+
+### Recommendation
+
+Build the smallest vertical slice first: one kart, one track, one driver,
+local race state, keyboard/controller input, two opponents, HUD, and a
+complete restart flow. Prove the driving and child-friendly feedback before
+creating all six tracks or importing a large amount of art.
+
+## 3. Product goals
+
+### Core experience
+
+- Simple, readable controls: steer left/right and accelerate, with no brake
+  or shooting mechanics.
+- Keyboard support for WASD and arrows.
+- Controller support, including 8BitDo Zero 2, through Luanti input mapping
+  and tested fallback bindings.
+- Touch controls sized for small screens, with optional left/right steering
+  and a prominent accelerate control.
+- Six selectable drivers with fixed, original names and clearly different
+  appearances.
+- Six short tracks with distinct, family-friendly themes.
+- Exactly three laps per race unless a later user-tested setting is required.
+- A live finishing order and visible progress.
+- Optional minimap and rear-view mirror.
+- Forgiving kart contact: only a short slowdown and/or wobble, never
+  large penalties or race-ending collisions.
+
+### Terrain and effects
+
+- Grass reduces speed.
+- Water reduces speed and produces a splash effect without trapping players.
+- Oil causes temporary reduced traction and a visible dirty appearance.
+- Track geometry contains guardrails or recovery zones that prevent the
+  player from becoming permanently stuck.
+- Effects must be short, legible, safe for children, and never rely on
+  flashing imagery.
+
+### Accessibility and child safety
+
+- No accounts, chat, purchases, analytics, advertising, external links
+  presented to children, or collection of personal information.
+- Large, high-contrast UI text and controls.
+- Configurable music and effects volume, including independent mute options.
+- Reduced-motion and camera-shake-free settings.
+- Pause/restart flows that can be operated without a keyboard.
+- UI validation at multiple desktop and phone-like aspect ratios and scale
+  settings.
+- Color must not be the only means of conveying track or driver state.
+
+## 4. Out of scope for the first release
+
+- Online networking and matchmaking.
+- Native split-screen.
+- Weapons, attacks, jumps as pickups, or combat.
+- Track or vehicle editors.
+- Procedural tracks.
+- Paid, licensed, or uncertain-provenance assets.
+- Copying game layouts, models, code, audio, branding, or distinctive trade
+  dress from Wacky Wheels, Micro Machines, `kartcar`, or Minecraft.
+
+## 5. Proposed game architecture
+
+Create a standalone game rather than a mod layered on a large dependency:
+
+```text
+wooble_wheels/
+  game.conf
+  game/
+    init.lua
+    mods/
+      ww_core/          # settings, registries, shared data structures
+      ww_vehicle/       # kart motion, surfaces, collision response
+      ww_race/          # checkpoints, laps, rankings, finish/restart
+      ww_tracks/        # track definitions, entities, spawn points
+      ww_drivers/       # six predefined driver definitions and models
+      ww_ui/            # menus, HUD, minimap, rear view, touch controls
+      ww_audio/         # music/effects routing and volume handling
+      ww_assets/        # original project assets and provenance metadata
+      ww_test/          # unit tests and test-only fixtures
+  textures/
+  sounds/
+  models/
+  docs/
+  .github/
+  README.md
+  LICENSE.md
+  PLAN.md
+```
+
+### Runtime design
+
+- Use data-driven registries for tracks, drivers, surfaces, audio, and UI
+  layout.
+- Keep physical movement in a small deterministic module so it can be unit
+  tested without rendering.
+- Separate authoritative race state from HUD presentation.
+- Represent checkpoints as ordered track data, not duplicated UI logic.
+- Build ranking from lap, checkpoint, and progress values plus stable tie
+  breaking.
+- Apply a capped contact impulse and wobble timer; do not add permanent damage.
+- Route every sound through music or effects volume settings.
+- Keep all optional visual overlays independent so they can be disabled
+  without affecting race behavior.
+
+### Dual-instance strategy
+
+Provide launch scripts and documentation for two local instances with:
+
+- Distinct `--config`, `--world`, and game data paths.
+- Distinct ports if networking is enabled.
+- No assumptions about a single global lock file.
+- Repeatable per-instance controller and keyboard focus instructions.
+- A deterministic no-network smoke test for each instance.
+
+## 6. Asset and licensing plan
+
+1. Prefer original, clearly licensed, and reusable Minetest/Luanti ecosystem
+   assets from authors whose licenses permit inclusion.
+2. Maintain `docs/ASSET_CREDITS.md` or an equivalent machine-readable manifest
+   with, for every external file:
+   - source URL and original author;
+   - upstream version/commit;
+   - exact files used;
+   - modifications;
+   - license and license URL/text;
+   - whether redistribution and modification are allowed;
+   - required notices.
+3. Keep source code and media license notices distinct where appropriate.
+4. Include the applicable license texts in `LICENSE.md` and do not overwrite
+   stronger per-file attribution requirements.
+5. Use only audio from a source whose license permits Luanti redistribution and
+   record attribution per sound.
+6. Do not copy Minecraft branding, names, textures, models, sounds, or trade
+   dress. Use “voxel/Minetest-style” wording instead of Minecraft claims.
+7. Add an automated pre-release check that fails when an asset lacks a
+   manifest entry or a required license is absent.
+
+An initial compatible target is MIT for original project code and separate,
+explicit licenses for media. Final licensing decisions must not be made by
+assuming imported works have the code license.
+
+## 7. AI contribution policy
+
+AI may assist with planning, coding, refactoring, test generation, and
+research. It must not silently supply the game's final creative identity or
+unverified copied content.
+
+- Disclose AI assistance in `README.md`, the ContentDB package field, and the
+  release notes when applicable.
+- Credit significant AI-generated content where required by ContentDB.
+- Prefer human-created, appropriately licensed art and audio.
+- A maintainer must understand, review, and test all AI-assisted code.
+- Do not present forum discussion as an official blanket ban. The official
+  ContentDB guidance observed for planning allows AI-generated content but
+  requires accurate ContentDB disclosure, with significant generated assets
+  also credited in the license file.
+- Keep provenance and prompts/work records where useful for later disclosure,
+  while never committing private data, credentials, or third-party secrets.
+- Commit messages must stay concise and must not claim or credit Copilot as an
+  author.
+
+## 8. Development tooling and local environment
+
+Use the installed Luanti desktop entry for manual testing and verify it with
+command-line headless startup and logs for smoke tests. The VS Code setup
+should provide:
+
+- Lua formatting/linting and syntax diagnostics.
+- A test task for deterministic Lua modules.
+- A launch/smoke-test task for the local Luanti installation.
+- Tasks for starting a second isolated instance.
+- License/provenance validation.
+- Optional model/texture inspection and audio playback tasks.
+
+Only add development dependencies that are reproducible on the repository's
+supported platform. Document versions, installation, and VS Code tasks rather
+than relying on machine-global assumptions.
+
+## 9. Testing strategy
+
+### Unit tests
+
+Test deterministic logic for:
+
+- acceleration caps and steering response;
+- grass, water, and oil modifiers and effect expiry;
+- checkpoint/lap advancement and anti-skip behavior;
+- ranking and tie handling;
+- forgiving collision response;
+- recovery placement;
+- settings defaults and clamping;
+- asset-manifest coverage.
+
+### Integration and smoke tests
+
+- Start Luanti with the game and load a known test map.
+- Join, spawn, select driver, race, finish, restart, and quit.
+- Validate missing/invalid asset failures visibly in logs.
+- Start two isolated instances on one computer and confirm stable controls.
+- Exercise each input method independently: WASD, arrows, controller, and
+  touch.
+- Confirm audio sliders affect only their intended buses.
+
+### Manual acceptance testing
+
+Use test players from the target age range only with appropriate adult
+consent and supervision. Track:
+
+- time to start a race without help;
+- time to complete a lap;
+- stuck/recovery frequency;
+- accidental exits or menu confusion;
+- comprehensibility of track hazards and ranking;
+- readability on desktop and touch layouts.
+
+## 10. Milestones
+
+### M0 — Repository and policy baseline
+
+- Establish the repository structure and basic game metadata.
+- Add the README, manual outline, split license, attribution manifest, AI
+  disclosure, and contribution guidance.
+- Add VS Code tasks and deterministic test infrastructure.
+- Record target Luanti version and supported platforms.
+
+**Exit criterion:** clean installation, documented development commands, and
+a passing baseline CI/license check.
+
+### M1 — Driving vertical slice
+
+- Implement one original kart rig and six movement settings.
+- Add steering, acceleration, grass/water, collision wobble, and recovery.
+- Add keyboard/controller input and touch controls.
+- Add one compact test track, three checkpoints, three laps, ranking, and
+  restart.
+- Include temporary correctly licensed or project-original placeholder media.
+
+**Exit criterion:** a complete three-lap race is easy to enter, understand,
+finish, and restart using keyboard, controller, and touch.
+
+### M2 — Race system and HUD
+
+- Add start countdown, finish order, pause, driver selection, and track
+  selection.
+- Add optional minimap and a prototype rear-view mirror.
+- Add local bots or recorded trajectories for visual race validation.
+- Add configurable music/effects audio buses.
+- Add oil, dirt, splash, and wobble feedback.
+
+**Exit criterion:** all race state remains correct after pauses, resets,
+out-of-bounds recovery, collisions, and abandoned races.
+
+### M3 — Complete content
+
+- Create six original tracks with six distinct themes.
+- Add six predefined drivers with fixed names and visual distinction.
+- Replace temporary content with cleared assets.
+- Tune each track for short, child-friendly races and no permanent traps.
+- Add course introductions and in-game guidance.
+
+**Exit criterion:** every track/driver combination completes three laps and
+uses only approved, documented media.
+
+### M4 — Multi-instance, performance, and accessibility
+
+- Add two-instance launch helpers and documentation.
+- Validate controller reconnect and focus behavior.
+- Profile six-driver races and tune the rear-view mirror/minimap.
+- Validate touch and multiple UI scales/aspect ratios.
+- Complete reduced-motion, high-contrast, and volume options.
+
+**Exit criterion:** two local instances remain stable and the lowest supported
+performance target maintains a usable frame rate.
+
+### M5 — Publication candidate
+
+- Perform provenance and license audit.
+- Complete README, full user manual, changelog, screenshots, and AI disclosure.
+- Run all automated and manual acceptance checks.
+- Test a clean ContentDB-compatible package install.
+- Review official package inclusion, copyright, and distribution requirements
+  again because platform policy can change.
+- Tag a reproducible release and prepare the ContentDB listing.
+
+**Exit criterion:** release has no unresolved critical defects, license gaps,
+undisclosed significant AI content, or trademark/copying concerns.
+
+## 11. Definition of done
+
+The first public release is complete only when:
+
+- all six tracks and six drivers are playable;
+- races are three laps and cannot be invalidated by simple checkpoint abuse;
+- keyboard, a tested 8BitDo Zero 2 mapping, and touch controls work;
+- minimap and rear-view mirror can each be enabled or disabled;
+- collision and terrain behavior are forgiving and tested;
+- music and effects volumes can be configured independently;
+- a race, pause, restart, and finish flow works without errors;
+- two independent Luanti instances can run on one computer;
+- all UI surfaces work at agreed minimum resolutions and with touch;
+- the README, user manual, AI disclosure, and `LICENSE.md` are complete;
+- each redistributed asset has a recorded source, author, license, and
+  required notice;
+- no unresolved Minecraft-related marks or copied content remain;
+- automated tests and clean-install smoke tests pass;
+- the package has been checked against current Luanti and ContentDB
+  publication guidance.
+
+## 12. Decisions required before content production
+
+The repository and planning work do not need these answers, but they should be
+resolved before their dependent milestones:
+
+1. Which Luanti version range is the first supported release?
+2. Which platforms are release targets: Linux, Windows, macOS, Android, or a
+   subset?
+3. Are the six track themes fixed now, or should they be selected after the
+   initial playtest?
+4. Are fixed driver names provided by the project owner, or may the project
+   propose them?
+5. Is a single track meant to contain AI-controlled racers, or is it only
+   local human-driven timing/ranking at first?
+6. Should the two-instance experience be networked through local Luanti
+   multiplayer, or is independent single-player play sufficient?
+7. What minimum hardware/performance target should guide mirror and map
+   rendering?
+8. Is the preferred repository/license model for original code MIT,
+   LGPL-2.1-or-later, or another OSI-approved license?
+9. Should all original media use CC0, CC BY, or another clear separate media
+   license?
+10. Is the requested `8BitDo Zero 2` available for physical controller
+    validation, or will its mapping initially depend on documented
+    standard-gamepad testing?
+
+## 13. Immediate next actions
+
+1. Confirm the decisions above.
+2. Create the M0 repository scaffold.
+3. Verify the exact installed Luanti version and start options.
+4. Select and record the supported toolchain.
+5. Prototype only the M1 movement and race loop.
+6. Review the prototype with child-safe usability criteria before producing
+   six-track content.
+
+## 14. Planning references
+
+- Luanti creator documentation: <https://docs.luanti.org/for-creators/>
+- ContentDB package policy and guidance:
+  <https://content.luanti.org/policy_and_guidance/>
+- ContentDB review policy:
+  <https://content.luanti.org/reviews_policy/>
+- Forum discussion requested by the brief:
+  <https://forum.luanti.org/viewtopic.php?t=32805>
+- Existing `kartcar` package used only as a non-copying comparison:
+  <https://content.luanti.org/packages/apercy/kartcar/>
+
+The policies and external project pages above must be rechecked before
+publication because they can change.
