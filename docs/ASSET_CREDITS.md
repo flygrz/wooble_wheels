@@ -62,3 +62,19 @@ release 2026-07-21. The armor textures are by davidthecreator, under
 [upstream notice](licenses/3d_armor.txt). They are composited at runtime
 over the Minetest Game character texture above, as an adaptation under
 CC BY-SA 3.0. No 3D Armor code is included.
+
+## Audio
+
+The following sound files are unmodified apart from renaming:
+
+| Files under `mods/ww_race/sounds/` | Source and attribution | License |
+| --- | --- | --- |
+| `ww_music_meadow.ogg` | "A Night of Dizzy Spells" (`01.ogg`) by [Eric Skiff](https://ericskiff.com/music/), from [Resistor Anthems](https://gitlab.com/Astrobe/resistoranthems/-/tree/36601ab59c362aa746f34488f296c5e8737a3ede) by Astrobe | [CC BY 4.0](licenses/resistoranthems.txt) |
+| `ww_music_dinosaur.ogg` | "Chibi Ninja" (`03.ogg`) by Eric Skiff, same source | [CC BY 4.0](licenses/resistoranthems.txt) |
+| `ww_music_castle.ogg` | "Jumpshot" (`14.ogg`) by Eric Skiff, same source | [CC BY 4.0](licenses/resistoranthems.txt) |
+| `ww_engine.ogg` | `motorboat_engine.ogg` by APercy, from [Motorboat](https://github.com/APercy/motorboat/tree/ae3651044b2ff40892ba66ebec34830c4c1610a7), release 0.43c | [MIT](licenses/motorboat.txt) |
+| `ww_note_c.ogg`, `ww_note_e.ogg`, `ww_note_g.ogg` | `mesecons_noteblock_c2.ogg`, `mesecons_noteblock_e2.ogg`, and `mesecons_noteblock_g2.ogg` by Jordach and Mesecons authors, from [Mesecons](https://github.com/minetest-mods/mesecons/tree/aca87dbd448637d2dc80e59e909425932acd6c84), release 2026-09-09; see [upstream notice](licenses/mesecons_noteblock.txt) | [CC BY 3.0](licenses/CC-BY-3.0.txt) |
+| `ww_ambience_meadow.ogg`, `ww_ambience_dinosaur.ogg`, `ww_ambience_castle.ogg` | `animalia_bluebird.1.ogg`, `animalia_cardinal.1.ogg`, and `animalia_pig.1.ogg`, respectively, from Animalia by ElCeejo, revision linked above | [MIT](licenses/animalia.txt) |
+
+Astrobe converted and resampled the music from its original recordings.
+No code from these mods is included.

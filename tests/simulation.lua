@@ -1,4 +1,4 @@
-return function(sim)
+return function(sim, track)
 	local s = sim.new()
 	local function cross(gate)
 		local before = {[gate.axis] = gate.value - gate.direction,
@@ -64,7 +64,8 @@ return function(sim)
 			end
 			local desired = math.atan2(-dx, dz)
 			local difference = (desired - s.yaw + math.pi) % (2 * math.pi) - math.pi
-			sim.step(s, {up = true, left = difference > 0.04, right = difference < -0.04}, 0.05)
+			sim.step(s, {up = true, left = difference > 0.04, right = difference < -0.04}, 0.05,
+				name == "castle" and track.castle_blocked or nil)
 			assert(not s.wrong_way, name .. " warned during a forward lap")
 			steps = steps + 1
 			if not sim.on_road(s.x, s.z, s.track) then offroad = offroad + 1 end
@@ -94,6 +95,32 @@ return function(sim)
 	drive("castle", castle_route)
 	drive("castle", castle_route, 3)
 	drive("castle", castle_route, -3)
+	local function approach(x, z, yaw, check)
+		local kart = sim.new("castle")
+		kart.x, kart.z, kart.yaw, kart.speed = x, z, yaw, 9
+		assert(not track.castle_blocked(x, z), "collision test starts inside a wall")
+		for _ = 1, 80 do
+			sim.step(kart, {up = true}, 0.25, track.castle_blocked)
+			assert(not track.castle_blocked(kart.x, kart.z), "kart entered a castle wall")
+		end
+		assert(check(kart), "kart passed through a castle wall")
+	end
+	approach(10, -30, 0, function(kart) return kart.z < -19 end)
+	approach(10, 30, math.pi, function(kart) return kart.z > 19 end)
+	approach(-30, 0, -math.pi / 2, function(kart) return kart.x < -19 end)
+	approach(30, 0, math.pi / 2, function(kart) return kart.x > 19 end)
+	approach(-30, -22, -math.pi / 2, function(kart) return kart.x < -22 end)
+	approach(12, 0, math.pi / 2, function(kart) return kart.x > 9 end)
+	approach(14, 0, -math.pi / 2, function(kart) return kart.x < 19 end)
+	local gateway = sim.new("castle")
+	gateway.x, gateway.z, gateway.yaw = 0, -26, 0
+	for _ = 1, 80 do sim.step(gateway, {up = true}, 0.05, track.castle_blocked) end
+	assert(gateway.z > -19, "castle gateway was blocked")
+	local sliding = sim.new("castle")
+	sliding.x, sliding.z, sliding.yaw = 5, -21, -math.pi / 4
+	for _ = 1, 30 do sim.step(sliding, {up = true}, 0.05, track.castle_blocked) end
+	assert(sliding.x > 6 and sliding.z < -19 and not track.castle_blocked(sliding.x, sliding.z),
+		"kart could not slide along a castle wall")
 	for _, name in ipairs({"meadow", "dinosaur", "castle"}) do
 		s = sim.new(name)
 		s.x, s.yaw, s.speed = 10, math.pi / 2, 9

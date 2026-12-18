@@ -1,5 +1,6 @@
 local path = minetest.get_modpath("ww_race")
 local sim = dofile(path .. "/simulation.lua")
+local audio = dofile(path .. "/audio.lua")(minetest, minetest.get_mod_storage())
 
 minetest.register_alias("mapgen_singlenode", "air")
 minetest.set_mapgen_setting("mg_name", "singlenode", true)
@@ -146,6 +147,7 @@ local drivers = {
 local function cleanup(name)
 	local session = players[name]
 	if not session then return end
+	audio.stop(name)
 	for _, part in ipairs(session.parts) do part:remove() end
 	if session.kart then session.kart:remove() end
 	local player = minetest.get_player_by_name(name)
@@ -261,6 +263,7 @@ local function hud_text(state)
 end
 
 local function reset(player, session)
+	audio.reset(player:get_player_name())
 	session.state = sim.new(session.track_name)
 	local state = session.state
 	state.z = state.z + session.lane
@@ -348,6 +351,7 @@ local function start(player, track_name)
 	})
 	reset(player, session)
 	start_scenery(track_name)
+	audio.start(name, track_name)
 end
 
 local function show_drivers(player)
@@ -433,6 +437,10 @@ end)
 
 minetest.register_on_player_receive_fields(function(player, formname, fields)
 	local name = player:get_player_name()
+	if formname == "ww_race:audio" then
+		audio.receive(name, fields)
+		return true
+	end
 	if formname == "ww_race:drivers" then
 		local choice = fields.human and "human" or fields.cat and "cat" or fields.knight and "knight"
 		if choice then
@@ -491,6 +499,14 @@ minetest.register_chatcommand("drivers", {
 	end,
 })
 
+minetest.register_chatcommand("audio", {
+	description = "Adjust music and sound effects",
+	func = function(name)
+		audio.show(name)
+		return true
+	end,
+})
+
 minetest.register_on_leaveplayer(function(player)
 	joining[player:get_player_name()] = nil
 	cleanup(player:get_player_name())
@@ -506,10 +522,15 @@ minetest.register_globalstep(function(dt)
 			if controls.aux1 and not session.restart_down then reset(player, session) end
 			session.restart_down = controls.aux1
 			local previous_gate = session.state.gate
+			local previous_lap = session.state.lap
 			local was_finished = session.state.finished
 			local was_wrong_way = session.state.wrong_way
-			sim.step(session.state, controls, dt)
+			sim.step(session.state, controls, dt,
+				session.track_name == "castle" and track.castle_blocked or nil)
 			local state = session.state
+			audio.step(name, state, {
+				lap = previous_lap, finished = was_finished, wrong_way = was_wrong_way,
+			}, dt)
 			session.kart:set_pos({x = state.x + state.track.offset, y = 1.1, z = state.z})
 			session.kart:set_yaw(state.yaw)
 			player:set_look_horizontal(state.yaw)
@@ -534,8 +555,9 @@ minetest.register_globalstep(function(dt)
 end)
 
 if minetest.settings:get_bool("ww_run_tests", false) then
-	dofile(path .. "/../../tests/simulation.lua")(sim)
+	dofile(path .. "/../../tests/simulation.lua")(sim, track)
 	dofile(path .. "/../../tests/track.lua")(track, sim)
-	minetest.log("action", "[ww_race] Simulation and track tests passed")
+	dofile(path .. "/../../tests/audio.lua")(dofile(path .. "/audio.lua"))
+	minetest.log("action", "[ww_race] Simulation, track and audio tests passed")
 	minetest.request_shutdown("Tests passed", false, 0)
 end

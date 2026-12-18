@@ -160,7 +160,7 @@ function sim.advance(state, old, new)
 	end
 end
 
-function sim.step(state, controls, dt)
+function sim.step(state, controls, dt, is_blocked)
 	if state.finished then return end
 	state.elapsed = state.elapsed + dt
 	-- Large server stalls must not move a kart through a checkpoint or barrier.
@@ -180,10 +180,17 @@ function sim.step(state, controls, dt)
 		local steer = (controls.left and 1 or 0) - (controls.right and 1 or 0)
 		state.yaw = state.yaw + steer * 1.65 * math.min(state.speed / 3, 1) * step
 		local old = {x = state.x, z = state.z}
-		state.x = math.max(-state.track.outer_x, math.min(state.track.outer_x,
+		local next_x = math.max(-state.track.outer_x, math.min(state.track.outer_x,
 			state.x - math.sin(state.yaw) * state.speed * step))
-		state.z = math.max(-state.track.outer_z, math.min(state.track.outer_z,
+		local next_z = math.max(-state.track.outer_z, math.min(state.track.outer_z,
 			state.z + math.cos(state.yaw) * state.speed * step))
+		if is_blocked then
+			if not is_blocked(next_x, state.z) then state.x = next_x end
+			if not is_blocked(state.x, next_z) then state.z = next_z end
+			if state.x == old.x and state.z == old.z then state.speed = 0 end
+		else
+			state.x, state.z = next_x, next_z
+		end
 		sim.advance(state, old, state)
 		local dx, dz = state.x - old.x, state.z - old.z
 		local distance = math.sqrt(dx * dx + dz * dz)

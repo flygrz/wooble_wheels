@@ -25,6 +25,8 @@ slots are reserved for future content.
 - Press **E** (the Luanti auxiliary key) to restart the race at any time.
 - Type **/tracks** in chat to choose a different course.
 - Type **/drivers** in chat to change your driver without restarting.
+- Type **/audio** to set music and effects/ambience volumes independently.
+  Settings are saved per player; select 0 to mute either.
 - **Escape** opens Luanti's pause menu in single-player.
 
 These are Luanti's default key bindings. For arrow keys, assign **Forward**,
@@ -33,9 +35,15 @@ settings; those bindings replace the WASD defaults.
 Driving on grass, desert sand or in the river slows the kart; the bridges are
 full-speed road. The outer boundary keeps the kart on the
 course; restart if you want to return to the start. Race progress and time
-are local to each player and reset on reconnect. This prototype supports
+are local to each player and reset on reconnect. Castle walls and towers
+block karts, while their gateways remain open. This prototype supports
 keyboard play alone or together on a local server; synchronized starts,
-rankings, computer opponents, touch and audio are not implemented.
+rankings, computer opponents and touch are not implemented.
+
+Each track has its own background music and occasional ambient sounds. The
+engine plays while moving, with cues for starts, laps, finishing and driving
+the wrong way. Music plays during races; Luanti's own sound settings also
+control the overall output.
 
 ### Play together on one computer
 
@@ -78,7 +86,7 @@ luanti --server --gameid wooble_wheels --world /path/to/disposable-world \
   --config /path/to/test.conf --logfile ''
 ```
 
-The server logs `Simulation and track tests passed` and exits on success.
+The server logs `Simulation, track and audio tests passed` and exits on success.
 Never enable this setting in your normal configuration: it shuts down the server.
 
 For the interactive two-client integration test, link `tests/multiplayer` as
@@ -97,9 +105,10 @@ to Flower Meadow and disconnect Racer2.
 
 The cart, Riley, icon and scenery use Minetest Game assets; Knight Rowan uses
 3D Armor textures, Mittens and the pigs use Animalia models, the donkeys
-are from Mobs Andes (CC BY-SA 4.0). See
+are from Mobs Andes (CC BY-SA 4.0). Music by Eric Skiff and sound effects from Luanti
+mods are credited individually in the
 [asset credits](docs/ASSET_CREDITS.md) and [licenses](LICENSE.md).
 AI assisted in planning and writing the prototype code and documentation;
 a human maintainer should review and test these contributions before release.
 The icon is a composite of existing textures made with AI-assisted code; no
-AI image or model generator was used. No audio is included.
+AI image or model generator was used.

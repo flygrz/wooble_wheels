@@ -40,6 +40,7 @@ return function(track, sim)
 		for z = -49, 49 do
 			if sim.on_road(x, z, sim.tracks.castle) then
 				for y = 1, 3 do course("castle", x, y, z, "air") end
+				assert(not track.castle_blocked(x, z), "castle wall collision blocks the road")
 			end
 		end
 	end

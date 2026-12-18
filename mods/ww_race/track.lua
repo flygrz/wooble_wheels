@@ -225,6 +225,24 @@ local function castle_structure(x, y, z)
 	return nil
 end
 
+local function castle_blocked(x, z)
+	local radius = 1.1
+	if math.abs(x) > 24 + radius + 0.5 or math.abs(z) > 24 + radius + 0.5 then
+		return false
+	end
+	for nx = math.floor(x - radius - 0.5), math.ceil(x + radius + 0.5) do
+		for nz = math.floor(z - radius - 0.5), math.ceil(z + radius + 0.5) do
+			local dx = math.max(math.abs(x - nx) - 0.5, 0)
+			local dz = math.max(math.abs(z - nz) - 0.5, 0)
+			if dx * dx + dz * dz < radius * radius then
+				local node = castle_structure(nx, 1, nz)
+				if node and node ~= air then return true end
+			end
+		end
+	end
+	return false
+end
+
 local function castle_tile(x, y, z, def)
 	if y < 0 then return ids.earth end
 	if y == 0 then
@@ -384,5 +402,5 @@ end
 
 return {tile = tile, course_tile = course_tile, hill_height = hill_height,
 	desert_height = desert_height, surrounding_dinosaurs = surrounding_dinosaurs,
-	castle_animals = castle_animals, place_arrows = place_arrows}
+	castle_animals = castle_animals, castle_blocked = castle_blocked, place_arrows = place_arrows}
 end
