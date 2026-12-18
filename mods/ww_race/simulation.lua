@@ -198,6 +198,47 @@ function sim.advance(state, old, new)
 	end
 end
 
+local function gate_point(gate)
+	return {
+		x = gate.axis == "x" and gate.value or gate.center,
+		z = gate.axis == "z" and gate.value or gate.center,
+	}
+end
+
+function sim.race_progress(state)
+	local gates = state.track.gates
+	local gate = gates[state.gate]
+	local previous = state.gate == 1 and {x = -5, z = state.track.start_z}
+		or gate_point(gates[state.gate - 1])
+	local target = gate_point(gate)
+	local dx, dz = target.x - previous.x, target.z - previous.z
+	local length = math.sqrt(dx * dx + dz * dz)
+	local remaining = (gate.value - state[gate.axis]) * gate.direction
+	local fraction = length > 0 and 1 - remaining / length or 0
+	fraction = math.max(0, math.min(1, fraction))
+	return (state.lap - 1) * #gates + state.gate - 1 + fraction
+end
+
+function sim.rank(entries)
+	local ranked = {}
+	for _, entry in ipairs(entries) do
+		ranked[#ranked + 1] = entry
+	end
+	table.sort(ranked, function(a, b)
+		if a.state.finished ~= b.state.finished then return a.state.finished end
+		if a.state.finished then
+			if a.state.elapsed ~= b.state.elapsed then return a.state.elapsed < b.state.elapsed end
+		else
+			local a_progress, b_progress = sim.race_progress(a.state), sim.race_progress(b.state)
+			if math.abs(a_progress - b_progress) > 0.000001 then
+				return a_progress > b_progress
+			end
+		end
+		return a.name < b.name
+	end)
+	return ranked
+end
+
 function sim.step(state, controls, dt, is_blocked)
 	if state.finished then return end
 	state.elapsed = state.elapsed + dt

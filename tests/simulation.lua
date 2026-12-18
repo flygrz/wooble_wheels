@@ -47,6 +47,23 @@ return function(sim, track)
 		and sim.surface_at(0, 0, sim.tracks.dinosaur) == "sand"
 		and sim.surface_at(0, 0, sim.tracks.monster) == "lava",
 		"off-road surface classification failed")
+	local ranking_states = {
+		{name = "behind", state = sim.new()},
+		{name = "ahead", state = sim.new()},
+		{name = "checkpoint", state = sim.new()},
+		{name = "finished-later", state = sim.new()},
+		{name = "finished-first", state = sim.new()},
+	}
+	ranking_states[1].state.x = 0
+	ranking_states[2].state.x = 10
+	ranking_states[3].state.gate = 2
+	ranking_states[3].state.z = -5
+	ranking_states[4].state.finished, ranking_states[4].state.elapsed = true, 80
+	ranking_states[5].state.finished, ranking_states[5].state.elapsed = true, 70
+	local ranking = sim.rank(ranking_states)
+	assert(ranking[1].name == "finished-first" and ranking[2].name == "finished-later"
+		and ranking[3].name == "checkpoint" and ranking[4].name == "ahead"
+		and ranking[5].name == "behind", "race ranking order failed")
 	s.x, s.z, s.yaw, s.speed = 35, -22, -math.pi / 2, 9
 	sim.step(s, {up = true}, 0.25)
 	assert(s.x <= 35, "kart escaped the track")

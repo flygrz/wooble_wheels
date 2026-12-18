@@ -285,12 +285,14 @@ local function start_scenery(track_name)
 	update_scenery(track_name)
 end
 
-local function hud_text(state)
+local function hud_text(state, rank, racers)
+	rank, racers = rank or 1, racers or 1
 	if state.finished then
-		return ("FINISH!  %.1f seconds\nPress E to race again"):format(state.elapsed)
+		return ("FINISH!  %.1f seconds\nPLACE %d / %d\nPress E to race again")
+			:format(state.elapsed, rank, racers)
 	end
-	return ("LAP %d / 3   |   %.1f s\nNext: %s\nW: go   A / D: steer   E: restart (defaults)")
-		:format(state.lap, state.elapsed, state.track.gates[state.gate].label)
+	return ("LAP %d / 3   |   %.1f s\nPLACE %d / %d   |   Next: %s\nW: go   A / D: steer   E: restart (defaults)")
+		:format(state.lap, state.elapsed, rank, racers, state.track.gates[state.gate].label)
 end
 
 local function reset(player, session)
@@ -302,7 +304,7 @@ local function reset(player, session)
 	session.kart:set_pos({x = state.x + state.track.offset, y = 1.1, z = state.z})
 	session.kart:set_yaw(state.yaw)
 	player:set_look_horizontal(state.yaw)
-	player:hud_change(session.hud, "text", hud_text(state))
+	player:hud_change(session.hud, "text", hud_text(state, session.rank, session.racers))
 	player:hud_change(session.warning, "text", "")
 	local gate = state.track.gates[state.gate]
 	player:hud_change(session.waypoint, "world_pos",
@@ -332,7 +334,7 @@ local function start(player, track_name)
 	end
 	local session = {kart = kart, parts = {}, track_name = track_name, lane = lane,
 		state = state, restart_down = false, surface = sim.surface_at(state.x, state.z, state.track),
-		surface_effect_time = 0, dirt_mark_time = 0}
+		surface_effect_time = 0, dirt_mark_time = 0, rank = 1, racers = 1}
 	players[name] = session
 	if track_name == "monster" then
 		player:override_day_night_ratio(0.45)
@@ -609,6 +611,22 @@ local function surface_effect(name, session, state, surface, previous_surface, d
 	end
 end
 
+local function update_race_ranks()
+	local races = {}
+	for name, session in pairs(players) do
+		local entries = races[session.track_name] or {}
+		entries[#entries + 1] = {name = name, state = session.state}
+		races[session.track_name] = entries
+	end
+	for _, entries in pairs(races) do
+		local ranked = sim.rank(entries)
+		for rank, entry in ipairs(ranked) do
+			local session = players[entry.name]
+			session.rank, session.racers = rank, #ranked
+		end
+	end
+end
+
 minetest.register_globalstep(function(dt)
 	for name, session in pairs(players) do
 		local player = minetest.get_player_by_name(name)
@@ -635,7 +653,6 @@ minetest.register_globalstep(function(dt)
 			session.kart:set_pos({x = state.x + state.track.offset, y = 1.1, z = state.z})
 			session.kart:set_yaw(state.yaw)
 			player:set_look_horizontal(state.yaw)
-			player:hud_change(session.hud, "text", hud_text(state))
 			if state.wrong_way ~= was_wrong_way then
 				player:hud_change(session.warning, "text", state.wrong_way and "WRONG WAY!\nTurn around" or "")
 			end
@@ -646,6 +663,13 @@ minetest.register_globalstep(function(dt)
 						z = gate.axis == "z" and gate.value or gate.center})
 				player:hud_change(session.waypoint, "name", state.finished and "" or "NEXT")
 			end
+		end
+	end
+	update_race_ranks()
+	for name, session in pairs(players) do
+		local player = minetest.get_player_by_name(name)
+		if player then
+			player:hud_change(session.hud, "text", hud_text(session.state, session.rank, session.racers))
 		end
 	end
 	scenery_timer = scenery_timer + dt

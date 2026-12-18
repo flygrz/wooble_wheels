@@ -293,10 +293,11 @@ finish, and restart using keyboard and controller. Touch is deferred.
 ordered checkpoints, three-lap completion, restart, and several playable
 tracks are implemented. Grass now leaves dirt marks, water produces splashes,
 and entering harmless lava produces a brief visual/audio cue. M1 remains
-incomplete: the planned six movement settings, original kart rig, race
-ranking, and collision wobble/recovery flow are not yet implemented or
-validated. Controller input can use Luanti's configurable controls, but
-device-specific controller testing remains outstanding.
+incomplete: the planned six movement settings, original kart rig, and
+collision wobble/recovery flow are not yet implemented or validated. Live
+ranking now compares racers on the same track. Controller input can use
+Luanti's configurable controls, but device-specific controller testing
+remains outstanding.
 
 ### M2 — Race system and HUD
 

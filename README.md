@@ -70,8 +70,9 @@ luanti --go --address 127.0.0.1 --port 31001 --name Racer1 --config "$HOME/.mine
 luanti --go --address 127.0.0.1 --port 31001 --name Racer2 --config "$HOME/.minetest/wobble-clients/player2.conf"
 ```
 
-Both players choose the same track to see each other. Starts, laps, restarts
-and timers are independent, and karts do not collide. Only the focused
+Both players choose the same track to see each other. The HUD ranks racers
+who are on the same track; starts, laps, restarts and timers remain
+independent, and karts do not collide. Only the focused
 window receives keyboard input; arrange the windows and input devices
 accordingly. Stop the server with Ctrl+C when finished.
 
