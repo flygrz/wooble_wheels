@@ -8,19 +8,126 @@ sim.gates = {
 	{axis = "z", value = -10, other = "x", center = -30, direction = -1, label = "home corner"},
 	{axis = "x", value = 0, other = "z", center = -22, direction = 1, label = "finish line"},
 }
+sim.tracks = {
+	meadow = {offset = 512, start_z = -22, outer_x = 35, outer_z = 27, surface = "road",
+		inner_x = 25, inner_z = 17, gates = sim.gates, water = true,
+		direction_path = {
+			{x = -30, z = -22}, {x = 30, z = -22},
+			{x = 30, z = 22}, {x = -30, z = 22},
+		},
+		arrows = {
+			{x = 10, z = -22, direction = "east", surface = "road"},
+			{x = -10, z = 22, direction = "west", surface = "road"},
+		}},
+	dinosaur = {offset = 1536, start_z = -35, outer_x = 52, outer_z = 46, surface = "trail",
+		path = {
+			{x = -18, z = -35}, {x = 0, z = -35}, {x = 18, z = -34},
+			{x = 34, z = -27}, {x = 44, z = -16}, {x = 44, z = -4},
+			{x = 32, z = 6}, {x = 38, z = 20}, {x = 23, z = 35},
+			{x = 3, z = 32}, {x = -18, z = 38}, {x = -42, z = 28},
+			{x = -45, z = 10}, {x = -34, z = 0}, {x = -44, z = -16},
+			{x = -34, z = -30},
+		}, arrows = {
+			{x = 8, z = -35, direction = "east", surface = "trail"},
+			{x = -10, z = 36, direction = "west", surface = "trail"},
+		}, gates = {
+			{axis = "x", value = 18, other = "z", center = -34, direction = 1, label = "desert bend"},
+			{axis = "z", value = 0, other = "x", center = 39, direction = 1, label = "dinosaur bend"},
+			{axis = "x", value = 0, other = "z", center = 33, direction = -1, label = "mesa curve"},
+			{axis = "z", value = 0, other = "x", center = -34, direction = -1, label = "canyon bend"},
+			{axis = "x", value = 0, other = "z", center = -35, direction = 1, label = "finish line"},
+		}},
+	castle = {offset = 2560, start_z = -40, outer_x = 52, outer_z = 49, surface = "cobble",
+		path = {
+			{x = -20, z = -40}, {x = 0, z = -40}, {x = 18, z = -39},
+			{x = 30, z = -32}, {x = 42, z = -27}, {x = 46, z = -15},
+			{x = 39, z = -4}, {x = 44, z = 9}, {x = 43, z = 22},
+			{x = 29, z = 37}, {x = 12, z = 42}, {x = -5, z = 35},
+			{x = -20, z = 40}, {x = -37, z = 33}, {x = -44, z = 20},
+			{x = -39, z = 7}, {x = -45, z = -7}, {x = -42, z = -23},
+			{x = -31, z = -34},
+		},
+		arrows = {
+			{x = 8, z = -40, direction = "east", surface = "cobble"},
+			{x = -10, z = 36, direction = "west", surface = "cobble"},
+		},
+		gates = {
+			{axis = "x", value = 18, other = "z", center = -39, direction = 1, label = "east wall"},
+			{axis = "z", value = 0, other = "x", center = 40, direction = 1, label = "tower bend"},
+			{axis = "x", value = 0, other = "z", center = 37, direction = -1, label = "north wall"},
+			{axis = "z", value = 0, other = "x", center = -42, direction = -1, label = "village bend"},
+			{axis = "x", value = 0, other = "z", center = -40, direction = 1, label = "finish line"},
+		}},
+}
 
-function sim.new()
-	return {x = -5, z = -22, yaw = -math.pi / 2, speed = 0,
-		lap = 1, gate = 1, elapsed = 0, finished = false}
+local function make_curve(points)
+	local result = {}
+	for i, p1 in ipairs(points) do
+		local p0 = points[(i - 2) % #points + 1]
+		local p2 = points[i % #points + 1]
+		local p3 = points[(i + 1) % #points + 1]
+		for step = 0, 7 do
+			local t = step / 8
+			local function coordinate(key)
+				return 0.5 * (2 * p1[key] + (-p0[key] + p2[key]) * t
+					+ (2 * p0[key] - 5 * p1[key] + 4 * p2[key] - p3[key]) * t * t
+					+ (-p0[key] + 3 * p1[key] - 3 * p2[key] + p3[key]) * t * t * t)
+			end
+			result[#result + 1] = {x = coordinate("x"), z = coordinate("z")}
+		end
+	end
+	return result
+end
+for _, track in pairs(sim.tracks) do
+	if track.path then track.curve = make_curve(track.path) end
 end
 
-function sim.on_road(x, z)
-	return math.abs(x) <= 35 and math.abs(z) <= 27
-		and (math.abs(x) >= 25 or math.abs(z) >= 17)
+function sim.new(track_name)
+	local track = sim.tracks[track_name or "meadow"]
+	assert(track, "unknown track")
+	return {x = -5, z = track.start_z, yaw = -math.pi / 2, speed = 0, track = track,
+		lap = 1, gate = 1, elapsed = 0, finished = false, wrong_way = false, wrong_way_time = 0}
 end
 
-function sim.on_water(x, z)
-	return math.abs(x) < 4.5 and not sim.on_road(x, z)
+local function segment_distance(x, z, a, b)
+	local dx, dz = b.x - a.x, b.z - a.z
+	local length_squared = dx * dx + dz * dz
+	local t = length_squared == 0 and 0
+		or math.max(0, math.min(1, ((x - a.x) * dx + (z - a.z) * dz) / length_squared))
+	local ex, ez = x - a.x - t * dx, z - a.z - t * dz
+	return ex * ex + ez * ez, dx, dz, length_squared
+end
+
+function sim.on_road(x, z, track)
+	track = track or sim.tracks.meadow
+	if track.curve then
+		for i, a in ipairs(track.curve) do
+			local b = track.curve[i % #track.curve + 1]
+			if segment_distance(x, z, a, b) <= 36 then return true end
+		end
+		return false
+	end
+	return math.abs(x) <= track.outer_x and math.abs(z) <= track.outer_z
+		and (math.abs(x) >= track.inner_x or math.abs(z) >= track.inner_z)
+end
+
+local function forward_direction(track, x, z)
+	local path = track.curve or track.direction_path
+	local nearest, forward_x, forward_z = math.huge, 0, 0
+	for i, a in ipairs(path) do
+		local distance, dx, dz, length_squared = segment_distance(x, z, a, path[i % #path + 1])
+		if length_squared > 0 and distance < nearest then
+			nearest = distance
+			local length = math.sqrt(length_squared)
+			forward_x, forward_z = dx / length, dz / length
+		end
+	end
+	return forward_x, forward_z
+end
+
+function sim.on_water(x, z, track)
+	track = track or sim.tracks.meadow
+	return track.water and math.abs(x) < 4.5 and not sim.on_road(x, z, track)
 end
 
 function sim.crossed(gate, old, new)
@@ -35,15 +142,18 @@ function sim.crossed(gate, old, new)
 end
 
 function sim.advance(state, old, new)
-	if state.finished or not sim.crossed(sim.gates[state.gate], old, new) then
+	local gates = state.track.gates
+	if state.finished or not sim.crossed(gates[state.gate], old, new) then
 		return
 	end
 	state.gate = state.gate + 1
-	if state.gate > #sim.gates then
+	if state.gate > #gates then
 		state.gate = 1
 		if state.lap == 3 then
 			state.finished = true
 			state.speed = 0
+			state.wrong_way = false
+			state.wrong_way_time = 0
 		else
 			state.lap = state.lap + 1
 		end
@@ -58,8 +168,8 @@ function sim.step(state, controls, dt)
 	while remaining > 0 and not state.finished do
 		local step = math.min(remaining, 0.05)
 		remaining = remaining - step
-		local limit = sim.on_road(state.x, state.z) and 9
-			or (sim.on_water(state.x, state.z) and 3 or 4)
+		local limit = sim.on_road(state.x, state.z, state.track) and 9
+			or (sim.on_water(state.x, state.z, state.track) and 3 or 4)
 		local target = controls.up and limit or 0
 		local rate = target > state.speed and 5 or 7
 		if state.speed < target then
@@ -70,9 +180,24 @@ function sim.step(state, controls, dt)
 		local steer = (controls.left and 1 or 0) - (controls.right and 1 or 0)
 		state.yaw = state.yaw + steer * 1.65 * math.min(state.speed / 3, 1) * step
 		local old = {x = state.x, z = state.z}
-		state.x = math.max(-35, math.min(35, state.x - math.sin(state.yaw) * state.speed * step))
-		state.z = math.max(-27, math.min(27, state.z + math.cos(state.yaw) * state.speed * step))
+		state.x = math.max(-state.track.outer_x, math.min(state.track.outer_x,
+			state.x - math.sin(state.yaw) * state.speed * step))
+		state.z = math.max(-state.track.outer_z, math.min(state.track.outer_z,
+			state.z + math.cos(state.yaw) * state.speed * step))
 		sim.advance(state, old, state)
+		local dx, dz = state.x - old.x, state.z - old.z
+		local distance = math.sqrt(dx * dx + dz * dz)
+		if not state.finished and distance > step and sim.on_road(state.x, state.z, state.track) then
+			local forward_x, forward_z = forward_direction(state.track, state.x, state.z)
+			if dx * forward_x + dz * forward_z < -0.5 * distance then
+				state.wrong_way_time = state.wrong_way_time + step
+			else
+				state.wrong_way_time = 0
+			end
+		else
+			state.wrong_way_time = 0
+		end
+		state.wrong_way = state.wrong_way_time >= 1.2
 	end
 end
 

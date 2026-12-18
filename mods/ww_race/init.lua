@@ -17,6 +17,48 @@ node("rail", "Guardrail", "default_wood.png")
 node("marker", "Checkpoint", "default_steel_block.png^[colorize:#ffd43b:110")
 node("finish", "Finish line", "default_steel_block.png")
 node("bridge", "Bridge planks", "default_wood.png")
+node("tree", "Tree trunk", "default_tree.png")
+node("jungle_tree", "Jungle trunk", "default_jungletree.png")
+for name, texture in pairs({leaves = "default_leaves.png", jungle_leaves = "default_jungleleaves.png"}) do
+	minetest.register_node("ww_race:" .. name, {
+		description = "Tree leaves", drawtype = "allfaces", tiles = {texture},
+		use_texture_alpha = "clip", paramtype = "light", is_ground_content = false,
+		groups = {unbreakable = 1}, drop = "",
+	})
+end
+node("earth", "Earth", "default_dirt.png")
+node("cliff", "Cliff", "default_desert_stone.png")
+node("trail", "Dinosaur trail", "default_dirt.png")
+node("cobble", "Cobblestone", "default_cobble.png")
+node("stone_brick", "Stone brick", "default_stone_brick.png")
+node("clay_brick", "Clay brick", "default_clay_brick.png")
+node("castle_window", "Castle window", "default_glass.png^[colorize:#294c6b:120")
+node("castle_banner", "Castle banner", "default_wood.png^[colorize:#a52a35:190")
+for surface, texture in pairs({road = "default_stone.png", trail = "default_dirt.png",
+		cobble = "default_cobble.png"}) do
+	for _, direction in ipairs({"east", "west"}) do
+		for row = 0, 2 do
+			for column = 0, 2 do
+				local arrow = "sfinv_crafting_arrow.png^[resize:96x96^[colorize:#ffffff:255"
+				if direction == "west" then arrow = arrow .. "^[transformFX" end
+				arrow = arrow .. "^[sheet:3x3:" .. column .. "," .. row
+				minetest.register_node(("ww_race:arrow_%s_%s_%d_%d"):format(surface, direction, column, row), {
+					description = "Track direction marking",
+					tiles = {texture .. "^(" .. arrow .. ")", texture},
+					groups = {unbreakable = 1}, drop = "", is_ground_content = false,
+				})
+			end
+		end
+	end
+end
+node("dry_grass", "Dry grass", "default_dry_grass.png")
+node("sand", "Sand", "default_sand.png")
+node("desert_sand", "Desert sand", "default_desert_sand.png")
+minetest.register_node("ww_race:shrub", {
+	description = "Desert shrub", drawtype = "plantlike", tiles = {"default_dry_shrub.png"},
+	paramtype = "light", sunlight_propagates = true, walkable = false, pointable = false,
+	groups = {unbreakable = 1},
+})
 minetest.register_node("ww_race:river", {
 	description = "River", drawtype = "glasslike", tiles = {"default_river_water.png"},
 	use_texture_alpha = "blend", paramtype = "light", sunlight_propagates = true,
@@ -31,7 +73,45 @@ for _, flower in ipairs(flowers) do
 		walkable = false, pointable = false, groups = {unbreakable = 1},
 	})
 end
-local track = dofile(path .. "/track.lua")
+local track = dofile(path .. "/track.lua")(sim)
+
+for _, dinosaur in ipairs({
+	{name = "triceratops", texture = "female", size = 23},
+	{name = "stegosaurus", texture = "male", size = 19},
+	{name = "brachiosaurus", texture = "female", size = 40},
+}) do
+	minetest.register_entity("ww_race:" .. dinosaur.name, {
+		initial_properties = {
+			physical = false, pointable = false, static_save = false, visual = "mesh",
+			mesh = "ww_placeholder_" .. dinosaur.name .. ".b3d",
+			textures = {"ww_placeholder_" .. dinosaur.name .. "_" .. dinosaur.texture .. ".png"},
+			visual_size = {x = dinosaur.size, y = dinosaur.size},
+		},
+		on_activate = function(self)
+			self.object:set_animation({x = 1, y = 59}, 15, 0, true)
+		end,
+	})
+end
+
+for _, animal in ipairs({
+	{name = "pig", mesh = "animalia_pig.b3d", texture = "animalia_pig_1.png",
+		size = 10, first = 1, last = 60, speed = 20},
+	{name = "donkey", mesh = "donkey.gltf", texture = "texture_donkey.png",
+		size = 6, first = 3, last = 4, speed = 1, slots = 11},
+}) do
+	local textures = {}
+	for i = 1, animal.slots or 1 do textures[i] = animal.texture end
+	minetest.register_entity("ww_race:" .. animal.name, {
+		initial_properties = {
+			physical = false, pointable = false, static_save = false, visual = "mesh",
+			mesh = animal.mesh, textures = textures,
+			visual_size = {x = animal.size, y = animal.size},
+		},
+		on_activate = function(self)
+			self.object:set_animation({x = animal.first, y = animal.last}, animal.speed, 0, true)
+		end,
+	})
+end
 
 minetest.register_entity("ww_race:kart", {
 	initial_properties = {
@@ -51,13 +131,125 @@ minetest.register_entity("ww_race:part", {
 
 local players = {}
 local joining = {}
+local selected_drivers = {}
+local sceneries = {}
+local knight_texture = "character.png^3d_armor_helmet_steel.png^3d_armor_chestplate_steel.png"
+	.. "^3d_armor_leggings_steel.png^3d_armor_boots_steel.png"
+local drivers = {
+	human = {mesh = "character.b3d", texture = "character.png",
+		size = 1, frame = 81},
+	cat = {mesh = "animalia_cat.b3d", texture = "animalia_cat_1.png",
+		size = 14, frame = 135},
+	knight = {mesh = "character.b3d", texture = knight_texture, size = 1, frame = 81},
+}
 
 local function cleanup(name)
 	local session = players[name]
 	if not session then return end
 	for _, part in ipairs(session.parts) do part:remove() end
 	if session.kart then session.kart:remove() end
+	local player = minetest.get_player_by_name(name)
+	if player then
+		player:hud_remove(session.hud)
+		player:hud_remove(session.waypoint)
+		player:hud_remove(session.warning)
+	end
 	players[name] = nil
+	local scenery = sceneries[session.track_name]
+	if scenery then
+		local in_use = false
+		for _, other in pairs(players) do
+			if other.track_name == session.track_name then in_use = true break end
+		end
+		if not in_use then
+			for _, decoration in ipairs(scenery) do
+				if decoration.object then decoration.object:remove() end
+			end
+			sceneries[session.track_name] = nil
+		end
+	end
+end
+
+local function apply_driver(player, driver)
+	player:set_properties({
+		visual = "mesh", mesh = driver.mesh, textures = {driver.texture},
+		visual_size = {x = driver.size, y = driver.size}, pointable = false,
+	})
+	local pose = {x = driver.frame, y = driver.frame}
+	player:set_animation(pose, 0, 0, false)
+	player:set_local_animation(pose, pose, pose, pose, 0)
+end
+
+local function update_scenery(track_name)
+	local scenery = sceneries[track_name]
+	if not scenery then return end
+	for _, decoration in ipairs(scenery) do
+		local definition, pos = decoration.definition, decoration.pos
+		if not decoration.pending and not (decoration.object and decoration.object:get_pos()) then
+			local nearby = false
+			for _, session in pairs(players) do
+				local kart_pos = session.kart:get_pos()
+				if session.track_name == track_name and kart_pos and vector.distance(kart_pos, pos) <= 48 then
+					nearby = true
+					break
+				end
+			end
+			if nearby then
+				decoration.pending = true
+				decoration.attempts = decoration.attempts + 1
+				minetest.emerge_area(pos, pos, function(_, action)
+					minetest.after(0, function()
+						if sceneries[track_name] ~= scenery then return end
+						decoration.pending = false
+						local ground = minetest.get_node_or_nil(pos)
+						if action ~= minetest.EMERGE_ERRORED and ground and ground.name ~= "ignore" then
+							local object = minetest.add_entity(pos, "ww_race:" .. definition.name)
+							if object then
+								object:set_properties({visual_size = {x = definition.size, y = definition.size}})
+								object:set_yaw(definition.yaw)
+								decoration.object, decoration.attempts = object, 0
+								return
+							end
+						end
+						if decoration.attempts < 5 and action ~= minetest.EMERGE_ERRORED then
+							minetest.after(0.25, function() update_scenery(track_name) end)
+						else
+							minetest.log("error", "[ww_race] Could not load " .. definition.name)
+							decoration.attempts = 0
+						end
+					end)
+				end)
+			end
+		end
+	end
+end
+
+local function start_scenery(track_name)
+	if sceneries[track_name] then return end
+	local definitions
+	if track_name == "dinosaur" then
+		definitions = {
+			{name = "triceratops", x = -14, z = 1, y = 2.2, size = 34, yaw = 0.6},
+			{name = "stegosaurus", x = 15, z = 4, y = 2.2, size = 30, yaw = -0.5},
+			{name = "brachiosaurus", x = 0, z = 0, y = 4.45, size = 40, yaw = 1},
+		}
+		for _, dinosaur in ipairs(track.surrounding_dinosaurs) do
+			table.insert(definitions, dinosaur)
+		end
+	elseif track_name == "castle" then
+		definitions = track.castle_animals
+	else
+		return
+	end
+	local scenery = {}
+	sceneries[track_name] = scenery
+	for _, definition in ipairs(definitions) do
+		table.insert(scenery, {
+			definition = definition, attempts = 0,
+			pos = {x = sim.tracks[track_name].offset + definition.x, y = definition.y, z = definition.z},
+		})
+	end
+	update_scenery(track_name)
 end
 
 local function hud_text(state)
@@ -65,34 +257,48 @@ local function hud_text(state)
 		return ("FINISH!  %.1f seconds\nPress E to race again"):format(state.elapsed)
 	end
 	return ("LAP %d / 3   |   %.1f s\nNext: %s\nW: go   A / D: steer   E: restart (defaults)")
-		:format(state.lap, state.elapsed, sim.gates[state.gate].label)
+		:format(state.lap, state.elapsed, state.track.gates[state.gate].label)
 end
 
 local function reset(player, session)
-	session.state = sim.new()
+	session.state = sim.new(session.track_name)
 	local state = session.state
-	session.kart:set_pos({x = state.x, y = 1.1, z = state.z})
+	state.z = state.z + session.lane
+	session.kart:set_pos({x = state.x + state.track.offset, y = 1.1, z = state.z})
 	session.kart:set_yaw(state.yaw)
 	player:set_look_horizontal(state.yaw)
 	player:hud_change(session.hud, "text", hud_text(state))
-	local gate = sim.gates[state.gate]
+	player:hud_change(session.warning, "text", "")
+	local gate = state.track.gates[state.gate]
 	player:hud_change(session.waypoint, "world_pos",
-		{x = gate.axis == "x" and gate.value or gate.center, y = 3,
+		{x = state.track.offset + (gate.axis == "x" and gate.value or gate.center), y = 3,
 			z = gate.axis == "z" and gate.value or gate.center})
 	player:hud_change(session.waypoint, "name", "NEXT")
 end
 
-local function start(player)
+local function start(player, track_name)
 	local name = player:get_player_name()
 	cleanup(name)
-	local kart = minetest.add_entity({x = -5, y = 1.1, z = -22}, "ww_race:kart")
+	local state = sim.new(track_name)
+	local occupied = {}
+	for _, other in pairs(players) do
+		if other.track_name == track_name then occupied[other.lane] = true end
+	end
+	local lane = 0
+	for _, candidate in ipairs({0, 3, -3}) do
+		if not occupied[candidate] then lane = candidate break end
+	end
+	state.z = state.z + lane
+	local kart = minetest.add_entity({x = state.x + state.track.offset, y = 1.1, z = state.z}, "ww_race:kart")
 	if not kart then
 		minetest.log("error", "[ww_race] Could not create kart for " .. name)
 		minetest.chat_send_player(name, "Could not create your kart. Please reconnect.")
 		return
 	end
-	local session = {kart = kart, parts = {}, state = sim.new(), restart_down = false}
+	local session = {kart = kart, parts = {}, track_name = track_name, lane = lane,
+		state = state, restart_down = false}
 	players[name] = session
+	track.place_arrows(track_name)
 	local function add_part(pos, size, texture)
 		local part = minetest.add_entity(kart:get_pos(), "ww_race:part")
 		if not part then
@@ -119,14 +325,8 @@ local function start(player)
 	end
 	add_part({x = 0, y = -1, z = 7}, {x = 1.15, y = 0.22, z = 0.55},
 		"default_steel_block.png^[colorize:#e52b2b:150")
-	player:set_properties({
-		visual = "mesh", mesh = "character.b3d", textures = {"character.png"},
-		visual_size = {x = 1, y = 1}, pointable = false,
-	})
+	apply_driver(player, drivers[selected_drivers[name]])
 	player:set_attach(kart, "", {x = 0, y = -4.5, z = 0}, {x = 0, y = 0, z = 0})
-	player:set_animation({x = 81, y = 160}, 0, 0, false)
-	player:set_local_animation({x = 81, y = 160}, {x = 81, y = 160},
-		{x = 81, y = 160}, {x = 81, y = 160}, 0)
 	player:set_camera({mode = "third"})
 	player:set_look_vertical(0.25)
 	player:set_eye_offset({x = 0, y = 0, z = 0}, {x = 0, y = 8, z = 0})
@@ -139,48 +339,165 @@ local function start(player)
 	})
 	session.waypoint = player:hud_add({
 		type = "waypoint", name = "NEXT", number = 0xFFFF00,
-		world_pos = {x = 20, y = 3, z = -22}, precision = 0,
+		world_pos = {x = state.track.offset + 20, y = 3, z = state.track.start_z}, precision = 0,
+	})
+	session.warning = player:hud_add({
+		type = "text", position = {x = 0.5, y = 0.25},
+		alignment = {x = 0, y = 0}, number = 0xFFFF00,
+		text = "", scale = {x = 100, y = 100},
 	})
 	reset(player, session)
+	start_scenery(track_name)
 end
 
-minetest.register_on_joinplayer(function(player)
+local function show_drivers(player)
+	minetest.show_formspec(player:get_player_name(), "ww_race:drivers",
+		"formspec_version[4]size[10,9.3]label[0.6,0.4;Choose your driver]"
+		.. "model[1,0.9;3.5,2.4;human_preview;character.b3d;character.png;0,180;false;false;81,81;0]"
+		.. "model[5.5,0.9;3.5,2.4;cat_preview;animalia_cat.b3d;animalia_cat_1.png;0,180;false;false;135,135;0]"
+		.. "button_exit[0.6,3.4;4.2,0.9;human;Riley]"
+		.. "button_exit[5.2,3.4;4.2,0.9;cat;Mittens]"
+		.. "model[1,4.5;3.5,2;knight_preview;character.b3d;" .. knight_texture
+		.. ";0,180;false;false;81,81;0]"
+		.. "button_exit[0.6,6.6;4.2,0.9;knight;Knight Rowan]"
+		.. "box[5.2,5.1;4.2,1.1;#4a4a4a]label[5.6,5.4;Driver 4 - Coming soon]"
+		.. "box[0.6,7.9;4.2,1.1;#4a4a4a]label[1,8.2;Driver 5 - Coming soon]"
+		.. "box[5.2,7.9;4.2,1.1;#4a4a4a]label[5.6,8.2;Driver 6 - Coming soon]")
+end
+
+local function show_menu(player)
+	minetest.show_formspec(player:get_player_name(), "ww_race:tracks",
+		"formspec_version[4]size[10,7]label[0.6,0.5;Choose a track]"
+		.. "button_exit[0.6,1.3;4.2,1.2;meadow;Flower Meadow]"
+		.. "button_exit[5.2,1.3;4.2,1.2;dinosaur;Dinosaur Valley]"
+		.. "button_exit[0.6,3;4.2,1.2;castle;Castle Circuit]"
+		.. "box[5.2,3;4.2,1.2;#4a4a4a]label[5.6,3.35;Track 4 - Coming soon]"
+		.. "box[0.6,4.7;4.2,1.2;#4a4a4a]label[1,5.05;Track 5 - Coming soon]"
+		.. "box[5.2,4.7;4.2,1.2;#4a4a4a]label[5.6,5.05;Track 6 - Coming soon]"
+		.. "label[0.6,6.4;Choose a track to start a new three-lap race.]")
+end
+
+local function choose_track(player, track_name)
 	local name = player:get_player_name()
+	assert(sim.tracks[track_name], "Unknown track: " .. tostring(track_name))
+	if not selected_drivers[name] then
+		show_drivers(player)
+		return
+	end
+	cleanup(name)
 	local request = {attempts = 0}
 	joining[name] = request
-	player:override_day_night_ratio(1)
-	track.upgrade()
-	local spawn_ground = {x = -5, y = 0, z = -22}
+	local def = sim.tracks[track_name]
+	local spawn_ground = {x = def.offset - 5, y = 0, z = def.start_z}
+	local spawn_min = {x = spawn_ground.x, y = 0, z = def.start_z - 3}
+	local spawn_max = {x = spawn_ground.x, y = 0, z = def.start_z + 3}
 	local function load_spawn()
 		if joining[name] ~= request then return end
 		request.attempts = request.attempts + 1
-		minetest.emerge_area(spawn_ground, spawn_ground, function(_, action)
+		local failed = false
+		minetest.emerge_area(spawn_min, spawn_max, function(_, action, remaining)
+			if action == minetest.EMERGE_ERRORED then failed = true end
+			if remaining ~= 0 then return end
 			minetest.after(0, function()
 				if joining[name] ~= request then return end
 				local current = minetest.get_player_by_name(name)
 				if not current then return end
 				local ground = minetest.get_node_or_nil(spawn_ground)
-				if action ~= minetest.EMERGE_ERRORED and ground and ground.name == "ww_race:road" then
+				local first_lane = minetest.get_node_or_nil(spawn_min)
+				local last_lane = minetest.get_node_or_nil(spawn_max)
+				local lanes_loaded = first_lane and first_lane.name ~= "ignore"
+					and last_lane and last_lane.name ~= "ignore"
+				local expected = "ww_race:" .. def.surface
+				if not failed and lanes_loaded and ground and ground.name == expected then
 					joining[name] = nil
-					start(current)
-				elseif action ~= minetest.EMERGE_ERRORED and request.attempts < 5 then
+					start(current, track_name)
+				elseif not failed and request.attempts < 5 then
 					minetest.after(0.25, load_spawn)
 				else
 					joining[name] = nil
 					minetest.log("error", "[ww_race] Could not generate track for " .. name)
-					minetest.chat_send_player(name, "Could not load the track. Please reconnect.")
+					minetest.chat_send_player(name, "Could not load the track. Please choose another track or retry.")
+					show_menu(current)
 				end
 			end)
 		end)
 	end
 	load_spawn()
+end
+
+minetest.register_on_joinplayer(function(player)
+	player:override_day_night_ratio(1)
+	player:set_physics_override({gravity = 0, speed = 0, jump = 0})
+	show_drivers(player)
 end)
+
+minetest.register_on_player_receive_fields(function(player, formname, fields)
+	local name = player:get_player_name()
+	if formname == "ww_race:drivers" then
+		local choice = fields.human and "human" or fields.cat and "cat" or fields.knight and "knight"
+		if choice then
+			selected_drivers[name] = choice
+			if players[name] then
+				apply_driver(player, drivers[choice])
+			else
+				show_menu(player)
+			end
+		elseif fields.quit and not players[name] then
+			minetest.after(0.1, function()
+				local current = minetest.get_player_by_name(name)
+				if current and not players[name] and not joining[name] then
+					if selected_drivers[name] then show_menu(current) else show_drivers(current) end
+				end
+			end)
+		end
+		return true
+	end
+	if formname ~= "ww_race:tracks" then return end
+	if fields.meadow then
+		choose_track(player, "meadow")
+	elseif fields.dinosaur then
+		choose_track(player, "dinosaur")
+	elseif fields.castle then
+		choose_track(player, "castle")
+	elseif fields.quit and not players[player:get_player_name()] then
+		local name = player:get_player_name()
+		minetest.after(0.1, function()
+			local current = minetest.get_player_by_name(name)
+			if current and not players[current:get_player_name()] then show_menu(current) end
+		end)
+	end
+	return true
+end)
+
+minetest.register_chatcommand("tracks", {
+	description = "Choose a track",
+	func = function(name)
+		local player = minetest.get_player_by_name(name)
+		if not player then return false, "Player not found." end
+		joining[name] = nil
+		if selected_drivers[name] then show_menu(player) else show_drivers(player) end
+		return true
+	end,
+})
+
+minetest.register_chatcommand("drivers", {
+	description = "Choose a driver",
+	func = function(name)
+		local player = minetest.get_player_by_name(name)
+		if not player then return false, "Player not found." end
+		joining[name] = nil
+		show_drivers(player)
+		return true
+	end,
+})
 
 minetest.register_on_leaveplayer(function(player)
 	joining[player:get_player_name()] = nil
 	cleanup(player:get_player_name())
+	selected_drivers[player:get_player_name()] = nil
 end)
 
+local scenery_timer = 0
 minetest.register_globalstep(function(dt)
 	for name, session in pairs(players) do
 		local player = minetest.get_player_by_name(name)
@@ -190,20 +507,29 @@ minetest.register_globalstep(function(dt)
 			session.restart_down = controls.aux1
 			local previous_gate = session.state.gate
 			local was_finished = session.state.finished
+			local was_wrong_way = session.state.wrong_way
 			sim.step(session.state, controls, dt)
 			local state = session.state
-			session.kart:set_pos({x = state.x, y = 1.1, z = state.z})
+			session.kart:set_pos({x = state.x + state.track.offset, y = 1.1, z = state.z})
 			session.kart:set_yaw(state.yaw)
 			player:set_look_horizontal(state.yaw)
 			player:hud_change(session.hud, "text", hud_text(state))
+			if state.wrong_way ~= was_wrong_way then
+				player:hud_change(session.warning, "text", state.wrong_way and "WRONG WAY!\nTurn around" or "")
+			end
 			if state.gate ~= previous_gate or state.finished ~= was_finished then
-				local gate = sim.gates[state.gate]
+				local gate = state.track.gates[state.gate]
 				player:hud_change(session.waypoint, "world_pos",
-					{x = gate.axis == "x" and gate.value or gate.center, y = 3,
+					{x = state.track.offset + (gate.axis == "x" and gate.value or gate.center), y = 3,
 						z = gate.axis == "z" and gate.value or gate.center})
 				player:hud_change(session.waypoint, "name", state.finished and "" or "NEXT")
 			end
 		end
+	end
+	scenery_timer = scenery_timer + dt
+	if scenery_timer >= 2 then
+		scenery_timer = 0
+		for track_name in pairs(sceneries) do update_scenery(track_name) end
 	end
 end)
 

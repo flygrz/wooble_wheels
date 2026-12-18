@@ -299,6 +299,8 @@ out-of-bounds recovery, collisions, and abandoned races.
 ### M3 — Complete content
 
 - Create six original tracks with six distinct themes.
+- Keep Flower Meadow simple; make each subsequent track progressively more
+  complex, with curves and varied layouts while remaining child-friendly.
 - Add six predefined drivers with fixed names and visual distinction.
 - Replace temporary content with cleared assets.
 - Tune each track for short, child-friendly races and no permanent traps.

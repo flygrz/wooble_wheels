@@ -1,0 +1,106 @@
+-- Load as a disposable world's worldmod, with clients Racer1 and Racer2.
+local stage, elapsed, stage_time = "join", 0, 0
+local first_kart, second_kart, first_start, second_start
+local test_castle = minetest.settings:get_bool("ww_test_castle", false)
+
+local function advance(next_stage)
+	stage, stage_time = next_stage, 0
+	minetest.log("action", "[ww_multiplayer_test] " .. next_stage)
+end
+
+local function scenery_count(center, names)
+	local count, positions = 0, {}
+	for _, object in ipairs(minetest.get_objects_inside_radius(center, 120)) do
+		local entity = object:get_luaentity()
+		if entity and names[entity.name] then
+			local pos = object:get_pos()
+			local key = math.floor(pos.x) .. "," .. math.floor(pos.z)
+			assert(not positions[key], "duplicate scenery at " .. key)
+			positions[key], count = true, count + 1
+		end
+	end
+	return count
+end
+
+local function dinosaur_count()
+	return scenery_count({x = 1536, y = 5, z = 0}, {
+		["ww_race:triceratops"] = true, ["ww_race:stegosaurus"] = true,
+		["ww_race:brachiosaurus"] = true,
+	})
+end
+
+local function animal_count()
+	return scenery_count({x = 2560, y = 5, z = 0}, {
+		["ww_race:pig"] = true, ["ww_race:donkey"] = true,
+	})
+end
+
+minetest.register_globalstep(function(dt)
+	elapsed, stage_time = elapsed + dt, stage_time + dt
+	assert(elapsed < 360, "multiplayer integration test timed out at " .. stage)
+	local first = minetest.get_player_by_name("Racer1")
+	local second = minetest.get_player_by_name("Racer2")
+	if stage == "join" and first and second and first:get_attach() and second:get_attach() then
+		first_kart, second_kart = first:get_attach(), second:get_attach()
+		first_start, second_start = first_kart:get_pos(), second_kart:get_pos()
+		assert(first:get_properties().mesh == "character.b3d", "first driver does not use the human model")
+		assert(second:get_properties().mesh == "animalia_cat.b3d", "second driver is not Mittens")
+		if test_castle then
+			assert(first:get_properties().textures[1]:find("3d_armor_helmet_steel.png", 1, true),
+				"first driver is not the knight")
+			assert(first_start.x > 2500 and second_start.x > 2500, "players are not on Castle Circuit")
+		else
+			assert(first_start.x > 1400 and second_start.x > 1400, "players are not on Dinosaur Valley")
+		end
+		assert(math.abs(first_start.z - second_start.z) >= 3, "players share a starting position")
+		advance("ready-to-drive")
+	elseif stage == "ready-to-drive" and first and second then
+		local first_pos, second_pos = first_kart:get_pos(), second_kart:get_pos()
+		if first_pos.x - first_start.x > 2 then
+			assert(vector.distance(second_pos, second_start) < 0.1, "other player's kart moved")
+			if test_castle then
+				advance("ready-to-restart")
+			else
+				assert(dinosaur_count() > 0, "dinosaur scenery did not appear")
+				advance("ready-to-change-driver")
+			end
+		end
+	elseif stage == "ready-to-restart" and first and second then
+		if vector.distance(first_kart:get_pos(), first_start) < 0.1 then
+			assert(vector.distance(second_kart:get_pos(), second_start) < 0.1, "restart moved the other player")
+			assert(animal_count() > 0, "castle animals did not appear")
+			advance("castle-ready-to-switch-track")
+		end
+	elseif stage == "castle-ready-to-switch-track" and first and second then
+		local kart = first:get_attach()
+		if kart and kart:get_pos().x < 1000 then
+			assert(second:get_attach() == second_kart, "switching track affected the other player")
+			assert(animal_count() > 0, "animals disappeared while another player is on the track")
+			advance("castle-ready-to-disconnect")
+		end
+	elseif stage == "castle-ready-to-disconnect" and not second and stage_time > 1 then
+		assert(animal_count() == 0, "castle animals remained after the last player left")
+		minetest.log("action", "[ww_multiplayer_test] castle passed")
+		minetest.request_shutdown("Castle multiplayer test passed", false, 0)
+		stage = "passed"
+	elseif stage == "ready-to-change-driver" and second then
+		if second:get_properties().mesh == "character.b3d" then
+			assert(second:get_attach() == second_kart, "changing driver restarted the race")
+			assert(vector.distance(second_kart:get_pos(), second_start) < 0.1,
+				"changing driver moved the kart")
+			advance("ready-to-switch-track")
+		end
+	elseif stage == "ready-to-switch-track" and first and second then
+		local kart = first:get_attach()
+		if kart and kart:get_pos().x < 1000 then
+			assert(second:get_attach() == second_kart, "switching track affected the other player")
+			assert(dinosaur_count() > 0, "scenery disappeared while another player is on the track")
+			advance("ready-to-disconnect")
+		end
+	elseif stage == "ready-to-disconnect" and not second and stage_time > 1 then
+		assert(dinosaur_count() == 0, "dinosaur scenery remained after the last player left")
+		minetest.log("action", "[ww_multiplayer_test] passed")
+		minetest.request_shutdown("Multiplayer test passed", false, 0)
+		stage = "passed"
+	end
+end)

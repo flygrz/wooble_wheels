@@ -49,25 +49,87 @@ return function(sim)
 	assert(s.elapsed == time + 1, "elapsed time lost during a server stall")
 
 	-- Drive a complete race using the same acceleration and steering inputs.
-	s = sim.new()
-	local route = {
+	local function drive(name, route, lane)
+		s = sim.new(name)
+		s.z = s.z + (lane or 0)
+		local target = 1
+		local steps, offroad = 0, 0
+		for _ = 1, 12000 do
+			local point = route[target]
+			local dx, dz = point.x - s.x, point.z - s.z
+			if dx * dx + dz * dz < 16 then
+				target = target % #route + 1
+				point = route[target]
+				dx, dz = point.x - s.x, point.z - s.z
+			end
+			local desired = math.atan2(-dx, dz)
+			local difference = (desired - s.yaw + math.pi) % (2 * math.pi) - math.pi
+			sim.step(s, {up = true, left = difference > 0.04, right = difference < -0.04}, 0.05)
+			assert(not s.wrong_way, name .. " warned during a forward lap")
+			steps = steps + 1
+			if not sim.on_road(s.x, s.z, s.track) then offroad = offroad + 1 end
+			if s.finished then break end
+		end
+		assert(s.finished and s.lap == 3, name .. " three-lap race could not be completed")
+		assert(offroad / steps < 0.2, name .. " course is difficult to follow")
+	end
+	drive("meadow", {
 		{x = 25, z = -22}, {x = 30, z = -17}, {x = 30, z = 17},
 		{x = 25, z = 22}, {x = -25, z = 22}, {x = -30, z = 17},
 		{x = -30, z = -17}, {x = -25, z = -22}, {x = 0, z = -22},
+	})
+	drive("dinosaur", {
+		{x = 18, z = -34}, {x = 34, z = -27}, {x = 44, z = -16}, {x = 44, z = -4},
+		{x = 32, z = 6}, {x = 38, z = 20}, {x = 23, z = 35}, {x = 3, z = 32},
+		{x = -18, z = 38}, {x = -42, z = 28}, {x = -45, z = 10}, {x = -34, z = 0},
+		{x = -44, z = -16}, {x = -34, z = -30}, {x = -18, z = -35}, {x = 0, z = -35},
+	})
+	local castle_route = {
+		{x = 18, z = -39}, {x = 30, z = -32}, {x = 42, z = -27}, {x = 46, z = -15},
+		{x = 39, z = -4}, {x = 44, z = 9}, {x = 43, z = 22}, {x = 29, z = 37},
+		{x = 12, z = 42}, {x = -5, z = 35}, {x = -20, z = 40}, {x = -37, z = 33},
+		{x = -44, z = 20}, {x = -39, z = 7}, {x = -45, z = -7}, {x = -42, z = -23},
+		{x = -31, z = -34}, {x = -20, z = -40}, {x = 0, z = -40},
 	}
-	local target = 1
-	for _ = 1, 12000 do
-		local point = route[target]
-		local dx, dz = point.x - s.x, point.z - s.z
-		if dx * dx + dz * dz < 16 then
-			target = target % #route + 1
-			point = route[target]
-			dx, dz = point.x - s.x, point.z - s.z
-		end
-		local desired = math.atan2(-dx, dz)
-		local difference = (desired - s.yaw + math.pi) % (2 * math.pi) - math.pi
-		sim.step(s, {up = true, left = difference > 0.04, right = difference < -0.04}, 0.05)
-		if s.finished then break end
+	drive("castle", castle_route)
+	drive("castle", castle_route, 3)
+	drive("castle", castle_route, -3)
+	for _, name in ipairs({"meadow", "dinosaur", "castle"}) do
+		s = sim.new(name)
+		s.x, s.yaw, s.speed = 10, math.pi / 2, 9
+		for _ = 1, 20 do sim.step(s, {up = true}, 0.05) end
+		assert(not s.wrong_way, name .. " warned before sustained wrong-way travel")
+		for _ = 1, 8 do sim.step(s, {up = true}, 0.05) end
+		assert(s.wrong_way, name .. " did not warn for sustained wrong-way travel")
+		s.yaw = -math.pi / 2
+		sim.step(s, {up = true}, 0.05)
+		assert(not s.wrong_way, name .. " warning did not clear on turning around")
+		s.yaw = math.pi / 2
+		for _ = 1, 28 do sim.step(s, {up = true}, 0.05) end
+		assert(s.wrong_way, name .. " did not warn again")
+		s.speed = 0
+		sim.step(s, {}, 0.05)
+		assert(not s.wrong_way, name .. " warning did not clear on stopping")
+		s.x, s.z, s.yaw, s.speed = 0, 0, math.pi / 2, 9
+		for _ = 1, 30 do sim.step(s, {up = true}, 0.05) end
+		assert(not s.wrong_way, name .. " warned during off-road recovery")
+		s = sim.new(name)
+		assert(not s.wrong_way and s.wrong_way_time == 0, name .. " restart retained warning")
+		local far_arrow = s.track.arrows[2]
+		s.x, s.z, s.yaw, s.speed = far_arrow.x, far_arrow.z, -math.pi / 2, 9
+		for _ = 1, 28 do sim.step(s, {up = true}, 0.05) end
+		assert(s.wrong_way, name .. " did not detect reverse travel on the far straight")
 	end
-	assert(s.finished and s.lap == 3, "three-lap race could not be completed")
+	s = sim.new()
+	s.x, s.z, s.yaw, s.speed = -35, -22, math.pi / 2, 9
+	for _ = 1, 30 do sim.step(s, {up = true}, 0.05) end
+	assert(not s.wrong_way, "warned while stationary against the boundary")
+	s = sim.new("dinosaur")
+	s.wrong_way, s.wrong_way_time = true, 2
+	for lap = 1, 3 do
+		for _, gate in ipairs(s.track.gates) do cross(gate) end
+		assert(s.lap == math.min(lap + 1, 3), "dinosaur lap count incorrect")
+	end
+	assert(s.finished, "dinosaur course did not finish")
+	assert(not s.wrong_way and s.wrong_way_time == 0, "finish retained warning")
 end

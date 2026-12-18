@@ -1,9 +1,10 @@
 # Wobble Wheels
 
-A small, single-player Luanti kart-racing prototype: one driver, one track,
-three laps, and no opponents. The Flower Meadow course crosses a river on two
-bridges. It uses existing Minetest Game media, including a customized
-minecart as a temporary kart.
+A small Luanti kart-racing prototype: three drivers, three tracks, three laps,
+and no computer opponents. Flower Meadow crosses a river on two bridges;
+Dinosaur Valley winds through a desert with palms, mesas and large,
+friendly prehistoric spectators; Castle Circuit winds around a castle,
+with pigs and donkeys beside the road and a village in the countryside.
 
 ## Play
 
@@ -11,27 +12,60 @@ Install Luanti 5.12 or newer. Put this repository in your Luanti user games
 directory as `wooble_wheels` (on Linux: `~/.minetest/games/wooble_wheels`),
 start Luanti, select **Wobble Wheels**, create a new world and play it in
 single-player mode. Use a new world rather than an existing game world.
+After the world loads, choose Riley, Mittens or Knight Rowan, then Flower
+Meadow, Dinosaur Valley or Castle Circuit. Three driver slots and three track
+slots are reserved for future content.
 
 - Hold **W** to accelerate. Release to slow down.
 - Use **A/D** to steer.
 - Follow the yellow `NEXT` marker through the checkpoint stripes in order.
   Cross the silver finish stripe to complete each lap.
+- Follow the painted arrows. A **WRONG WAY!** warning appears if you drive
+  against the course direction; turn around to continue.
 - Press **E** (the Luanti auxiliary key) to restart the race at any time.
+- Type **/tracks** in chat to choose a different course.
+- Type **/drivers** in chat to change your driver without restarting.
 - **Escape** opens Luanti's pause menu in single-player.
 
 These are Luanti's default key bindings. For arrow keys, assign **Forward**,
 **Left**, and **Right** to the corresponding arrows in Luanti's Controls
 settings; those bindings replace the WASD defaults.
-Driving on grass or in the river slows the kart; the bridges are full-speed
-road. The outer boundary keeps the kart on the
+Driving on grass, desert sand or in the river slows the kart; the bridges are
+full-speed road. The outer boundary keeps the kart on the
 course; restart if you want to return to the start. Race progress and time
-are local to the current session and reset on reconnect. This prototype is
-for keyboard and single-player use; multiplayer, controllers, touch, audio,
-opponents and track selection are not implemented.
+are local to each player and reset on reconnect. This prototype supports
+keyboard play alone or together on a local server; synchronized starts,
+rankings, computer opponents, touch and audio are not implemented.
 
-Existing Wobble Wheels worlds automatically receive the new course on first
-join. The update replaces nodes in the reserved course area (x/z -42 to 42,
-y -2 to 1); other parts of the world are not changed.
+### Play together on one computer
+
+Run a local server in a terminal (use a new world, not a single-player world
+that is already open):
+
+```sh
+mkdir -p "$HOME/.minetest/worlds/wobble-together" "$HOME/.minetest/wobble-clients"
+printf 'bind_address = 127.0.0.1\nserver_announce = false\n' > "$HOME/.minetest/wobble-clients/server.conf"
+touch "$HOME/.minetest/wobble-clients/player1.conf" "$HOME/.minetest/wobble-clients/player2.conf"
+luanti --server --gameid wooble_wheels --world "$HOME/.minetest/worlds/wobble-together" \
+  --config "$HOME/.minetest/wobble-clients/server.conf" --port 31001
+```
+
+In two other terminals, start one client each:
+
+```sh
+luanti --go --address 127.0.0.1 --port 31001 --name Racer1 --config "$HOME/.minetest/wobble-clients/player1.conf"
+luanti --go --address 127.0.0.1 --port 31001 --name Racer2 --config "$HOME/.minetest/wobble-clients/player2.conf"
+```
+
+Both players choose the same track to see each other. Starts, laps, restarts
+and timers are independent, and karts do not collide. Only the focused
+window receives keyboard input; arrange the windows and input devices
+accordingly. Stop the server with Ctrl+C when finished.
+
+The courses generate in separate areas of the world. Direction markings are
+added to existing courses when selected, without replacing altered road
+sections. If a previously explored world already generated these areas as
+empty terrain, create a new Wobble Wheels world.
 
 ## Development and testing
 
@@ -47,9 +81,23 @@ luanti --server --gameid wooble_wheels --world /path/to/disposable-world \
 The server logs `Simulation and track tests passed` and exits on success.
 Never enable this setting in your normal configuration: it shuts down the server.
 
+For the interactive two-client integration test, link `tests/multiplayer` as
+`worldmods/ww_multiplayer_test` in a disposable world, then start a local
+server for that world and connect clients named `Racer1` and `Racer2`.
+Choose Riley and Mittens respectively, and select Dinosaur Valley in both.
+Drive Racer1 forward, change Racer2 to Riley with `/drivers`, switch Racer1
+to Flower Meadow with `/tracks`, then disconnect Racer2. The server logs
+`[ww_multiplayer_test] passed` and shuts down when all checks pass.
+To test Castle Circuit instead, set `ww_test_castle = true` on the test
+server, choose Knight Rowan and Mittens, select Castle Circuit in both
+clients, then drive Racer1 forward, press **E** to restart, switch Racer1
+to Flower Meadow and disconnect Racer2.
+
 ## Credits and AI disclosure
 
-The cart, driver, icon and textures use Minetest Game assets; see
+The cart, Riley, icon and scenery use Minetest Game assets; Knight Rowan uses
+3D Armor textures, Mittens and the pigs use Animalia models, the donkeys
+are from Mobs Andes (CC BY-SA 4.0). See
 [asset credits](docs/ASSET_CREDITS.md) and [licenses](LICENSE.md).
 AI assisted in planning and writing the prototype code and documentation;
 a human maintainer should review and test these contributions before release.
