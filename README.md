@@ -35,9 +35,9 @@ These are Luanti's default key bindings. For arrow keys or a controller, map
 the desired inputs to **Forward**, **Left**, and **Right** in Luanti's Controls
 settings. Controller bindings depend on the device and platform.
 Driving on grass, desert sand, in the river or in lava slows the kart. Grass
-blocks crossed by karts become dirt for the current world session and are
-restored when the world is opened again; water kicks up splashes, and entering
-lava gives a brief harmless spark-and-bubble effect.
+blocks crossed by karts become dirt and revert to grass when their map blocks
+are loaded again, including after a world restart. Water kicks up splashes,
+and entering lava gives a brief harmless spark-and-bubble effect.
 The bridges are full-speed road. The outer boundary keeps the kart on the
 course; restart if you want to return to the start. Race progress and time
 are local to each player and reset on reconnect. Castle walls and towers

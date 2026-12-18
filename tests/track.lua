@@ -113,10 +113,8 @@ return function(track, sim)
 	assert(not track.mark_grass_as_dirt(mark) and nodes[key(mark)] == "ww_race:road",
 		"driving effect changed a non-grass node")
 	nodes[key(mark)] = "ww_race:dirt"
-	assert(track.restore_dirt_mark(mark, "track_dirt:4:12")
-		and nodes[key(mark)] == "ww_race:grass"
-		and minetest.get_mod_storage():get_string("track_dirt:4:12") == "",
-		"saved dirt mark was not restored to grass")
+	assert(track.restore_dirt_mark(mark) and nodes[key(mark)] == "ww_race:grass",
+		"dirt mark was not restored to grass")
 	minetest.emerge_area, minetest.after = old_emerge, old_after
 	minetest.get_node_or_nil, minetest.swap_node = old_get, old_swap
 	assert(not sim.on_road(44, -16, sim.tracks.meadow)
