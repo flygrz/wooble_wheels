@@ -181,6 +181,7 @@ local function cleanup(name)
 		player:hud_remove(session.hud)
 		player:hud_remove(session.waypoint)
 		player:hud_remove(session.warning)
+		player:hud_set_flags(session.hud_flags)
 		player:override_day_night_ratio(1)
 		player:set_sky()
 		player:set_sun()
@@ -334,7 +335,8 @@ local function start(player, track_name)
 	end
 	local session = {kart = kart, parts = {}, track_name = track_name, lane = lane,
 		state = state, restart_down = false, surface = sim.surface_at(state.x, state.z, state.track),
-		surface_effect_time = 0, dirt_mark_time = 0, rank = 1, racers = 1}
+		surface_effect_time = 0, dirt_mark_time = 0, rank = 1, racers = 1,
+		hud_flags = player:hud_get_flags()}
 	players[name] = session
 	if track_name == "monster" then
 		player:override_day_night_ratio(0.45)
@@ -378,7 +380,7 @@ local function start(player, track_name)
 	player:set_look_vertical(0.25)
 	player:set_eye_offset({x = 0, y = 0, z = 0}, {x = 0, y = 8, z = 0})
 	player:hud_set_flags({hotbar = false, healthbar = false, breathbar = false,
-		minimap = false, crosshair = false, wielditem = false})
+		minimap = true, crosshair = false, wielditem = false})
 	session.hud = player:hud_add({
 		type = "text", position = {x = 0.5, y = 0.03},
 		alignment = {x = 0, y = 1}, number = 0xFFFFFF,

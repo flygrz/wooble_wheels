@@ -24,6 +24,7 @@ slots are reserved for future content.
 - Follow the painted arrows. A **WRONG WAY!** warning appears if you drive
   against the course direction; turn around to continue.
 - Press **E** (the Luanti auxiliary key) to restart the race at any time.
+- Press **V** (the default **Toggle minimap** key) to show or hide the minimap.
 - Type **/tracks** in chat to choose a different course.
 - Type **/drivers** in chat to change your driver without restarting.
 - Type **/audio** to set music and effects/ambience volumes independently.
@@ -41,7 +42,7 @@ course; restart if you want to return to the start. Race progress and time
 are local to each player and reset on reconnect. Castle walls and towers
 block karts, while their gateways remain open. This prototype supports
 keyboard play alone or together on a local server; synchronized starts,
-rankings, computer opponents and touch are not implemented.
+computer opponents and touch are not implemented.
 Monster Hollow's lava is harmless, and its night sky and lighting apply only
 to players on that course; other players can still race in daylight.
 

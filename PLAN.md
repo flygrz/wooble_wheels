@@ -303,7 +303,8 @@ remains outstanding.
 
 - Add start countdown, finish order, pause, driver selection, and track
   selection.
-- Add optional minimap and a prototype rear-view mirror.
+- Add optional minimap (implemented; toggle with Luanti's minimap key) and a
+  prototype rear-view mirror.
 - Add local bots or recorded trajectories for visual race validation.
 - Add configurable music/effects audio buses.
 - Add oil, dirt, splash, and wobble feedback.
