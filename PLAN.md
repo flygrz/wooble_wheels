@@ -318,6 +318,8 @@ splash effects, and live same-track ranking/finish order are implemented.
 `/bot` adds or removes one local bot per track; it varies its racing line and
 pace and completes three laps on each current track in deterministic tests.
 Racers block one another, slow briefly on contact, and play a short audio cue.
+Bots use distinct random names above their karts. The first racer to select a
+track controls the open course; later joiners choose a driver and join it.
 Start countdown, a dedicated pause flow, rear-view mirror, oil effects, and
 collision wobble are still missing. Recovery, abandoned-race, and pause-state
 behavior still need testing; the existing Escape pause only pauses a

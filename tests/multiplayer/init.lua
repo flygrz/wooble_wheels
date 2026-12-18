@@ -40,6 +40,24 @@ local function monster_count()
 	return scenery_count({x = 3584, y = 5, z = 0}, {["ww_race:monster_spectator"] = true})
 end
 
+local function check_bot_nametag(player_name, kart_pos)
+	local ok, message = minetest.chatcommands.bot.func(player_name)
+	assert(ok, message)
+	local bot_kart
+	for _, object in ipairs(minetest.get_objects_inside_radius(kart_pos, 16)) do
+		local entity = object:get_luaentity()
+		if entity and entity.name == "ww_race:bot_driver" then
+			bot_kart = object:get_attach()
+			break
+		end
+	end
+	local nametag = bot_kart and bot_kart:get_properties().nametag
+	assert(type(nametag) == "string" and nametag ~= "",
+		"local bot did not display a name above its kart")
+	ok, message = minetest.chatcommands.bot.func(player_name)
+	assert(ok, message)
+end
+
 local function check_monster(first, second)
 	if stage == "join" and first and second and first:get_attach() and second:get_attach() then
 		first_kart, second_kart = first:get_attach(), second:get_attach()
@@ -87,6 +105,7 @@ minetest.register_globalstep(function(dt)
 	if stage == "join" and first and second and first:get_attach() and second:get_attach() then
 		first_kart, second_kart = first:get_attach(), second:get_attach()
 		first_start, second_start = first_kart:get_pos(), second_kart:get_pos()
+		check_bot_nametag("Racer1", first_start)
 		assert(first:get_properties().mesh == "character.b3d", "first driver does not use the human model")
 		assert(second:get_properties().mesh == "animalia_cat.b3d", "second driver is not Mittens")
 		if test_castle then

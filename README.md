@@ -1,11 +1,11 @@
 # Wobble Wheels
 
 A small Luanti kart-racing prototype: four drivers, four tracks, three laps,
-and no computer opponents. Flower Meadow crosses a river on two bridges;
-Dinosaur Valley winds through a desert with palms, mesas and large,
-friendly prehistoric spectators; Castle Circuit winds around a castle,
-with pigs and donkeys beside the road and a village in the countryside.
-Monster Hollow winds past glowing lava, lamps and friendly monsters at night.
+and an optional local computer opponent. Flower Meadow crosses a river on two
+bridges; Dinosaur Valley winds through a desert with palms, mesas and large,
+friendly prehistoric spectators; Castle Circuit winds around a castle, with
+pigs and donkeys beside the road and a village in the countryside. Monster
+Hollow winds past glowing lava, lamps and friendly monsters at night.
 
 ## Play
 
@@ -25,11 +25,11 @@ slots are reserved for future content.
   against the course direction; turn around to continue.
 - Press **E** (the Luanti auxiliary key) to restart the race at any time.
 - Press **V** (the default **Toggle minimap** key) to show or hide the minimap.
-- Type **/tracks** in chat to choose a different course.
+- Type **/tracks** in chat to choose a different course (race host only).
 - Type **/drivers** in chat to change your driver without restarting.
 - Type **/bot** during a race to add or remove a local bot on that track. It
-  drives a blue kart with a monster driver, varies its line at corners, and
-  changes pace through the race.
+  has a random name above its blue kart, a monster driver, varied cornering,
+  and changing pace.
 - Type **/audio** to set music and effects/ambience volumes independently.
   Settings are saved per player; select 0 to mute either.
 - **Escape** opens Luanti's pause menu in single-player.
@@ -75,12 +75,15 @@ luanti --go --address 127.0.0.1 --port 31001 --name Racer1 --config "$HOME/.mine
 luanti --go --address 127.0.0.1 --port 31001 --name Racer2 --config "$HOME/.minetest/wobble-clients/player2.conf"
 ```
 
-Both players choose the same track to see each other. The HUD ranks human
-racers and the optional bot on the same track; starts, laps, restarts and
-timers remain independent. Karts block one another, slow down briefly on
-contact, and play a short cue. Only the focused
-window receives keyboard input; arrange the windows and input devices
-accordingly. Stop the server with Ctrl+C when finished.
+The first player to choose a track becomes race host and chooses the course.
+Later players select a driver and automatically join the host's open track;
+they are not shown track selection. If the host leaves, another racer takes
+over. Existing races remain independent if the host later changes tracks. The
+HUD ranks human racers and the optional bot on the same track; starts, laps,
+restarts and timers remain independent. Karts block one another, slow down
+briefly on contact, and play a short cue. Only the focused window receives
+keyboard input; arrange the windows and input devices accordingly. Stop the
+server with Ctrl+C when finished.
 
 The courses generate in separate areas of the world. Direction markings are
 added to existing courses when selected, without replacing altered road
@@ -117,17 +120,19 @@ Both commands are also available as tasks in VS Code. See
 For the interactive two-client integration test, link `tests/multiplayer` as
 `worldmods/ww_multiplayer_test` in a disposable world, then start a local
 server for that world and connect clients named `Racer1` and `Racer2`.
-Choose Riley and Mittens respectively, and select Dinosaur Valley in both.
-Drive Racer1 forward, change Racer2 to Riley with `/drivers`, switch Racer1
-to Flower Meadow with `/tracks`, then disconnect Racer2. The server logs
+Choose Riley and Mittens respectively, and select Dinosaur Valley as Racer1;
+Racer2 should join Dinosaur Valley after choosing Mittens without selecting a
+track. Drive Racer1 forward, change Racer2 to Riley with `/drivers`, switch
+Racer1 to Flower Meadow with `/tracks`, then disconnect Racer2. The server logs
 `[ww_multiplayer_test] passed` and shuts down when all checks pass.
 To test Castle Circuit instead, set `ww_test_castle = true` on the test
-server, choose Knight Rowan and Mittens, select Castle Circuit in both
-clients, then drive Racer1 forward, press **E** to restart, switch Racer1
-to Flower Meadow and disconnect Racer2.
-For Monster Hollow, set `ww_test_monster = true`, choose Moss and Riley,
-select Monster Hollow in both clients, then switch Racer1 to Flower Meadow
-and disconnect Racer2. This also checks the independent night sky and lights.
+server, choose Knight Rowan for Racer1 and Mittens for Racer2, select Castle
+Circuit as Racer1, then drive Racer1 forward, press **E** to restart, switch
+Racer1 to Flower Meadow and disconnect Racer2.
+For Monster Hollow, set `ww_test_monster = true`, choose Moss for Racer1 and
+Riley for Racer2, select Monster Hollow as Racer1, then switch Racer1 to
+Flower Meadow and disconnect Racer2. This also checks the independent night
+sky and lights.
 
 ## Credits and AI disclosure
 

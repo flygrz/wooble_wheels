@@ -172,6 +172,8 @@ local joining = {}
 local selected_drivers = {}
 local sceneries = {}
 local kart_collision_radius = 2.5
+local race_host, open_track
+local bot_names = {"Pip", "Dash", "Bumble", "Skipper", "Zippy", "Tinker", "Waffles", "Comet"}
 local knight_texture = "character.png^3d_armor_helmet_steel.png^3d_armor_chestplate_steel.png"
 	.. "^3d_armor_leggings_steel.png^3d_armor_boots_steel.png"
 local drivers = {
@@ -191,6 +193,18 @@ local function remove_bot(track_name)
 	for _, part in ipairs(bot.parts) do part:remove() end
 	if bot.kart then bot.kart:remove() end
 	bots[track_name] = nil
+end
+
+local function random_bot_name()
+	local available = {}
+	for _, candidate in ipairs(bot_names) do
+		local used = false
+		for _, bot in pairs(bots) do
+			if bot.name == candidate then used = true break end
+		end
+		if not used then available[#available + 1] = candidate end
+	end
+	return available[math.random(#available)]
 end
 
 local function cleanup(name)
@@ -393,6 +407,7 @@ end
 
 local function start(player, track_name)
 	local name = player:get_player_name()
+	if not race_host then race_host, open_track = name, track_name end
 	cleanup(name)
 	local state = sim.new(track_name)
 	local occupied = {}
@@ -475,7 +490,6 @@ local function add_bot(track_name)
 	end
 	local parts = {}
 	add_kart_parts(kart, parts, "local bot")
-	kart:set_properties({textures = {"carts_cart.png^[colorize:#3678d4:140"}})
 	kart:set_yaw(state.yaw)
 	local driver = minetest.add_entity(kart:get_pos(), "ww_race:bot_driver")
 	if not driver then
@@ -485,7 +499,11 @@ local function add_bot(track_name)
 		return false, "Could not create the local bot driver."
 	end
 	driver:set_attach(kart, "", {x = 0, y = -4.5, z = 0}, {x = 0, y = 0, z = 0})
-	bot.name, bot.track_name, bot.lane = "Local bot", track_name, lane
+	bot.name, bot.track_name, bot.lane = random_bot_name(), track_name, lane
+	kart:set_properties({
+		textures = {"carts_cart.png^[colorize:#3678d4:140"},
+		nametag = bot.name, nametag_color = "#c8e8ff",
+	})
 	bot.kart, bot.parts, bot.driver = kart, parts, driver
 	bot.rank, bot.racers = 1, 1
 	bots[track_name] = bot
@@ -518,7 +536,7 @@ local function show_menu(player)
 		.. "button_exit[5.2,3;4.2,1.2;monster;Monster Hollow]"
 		.. "box[0.6,4.7;4.2,1.2;#4a4a4a]label[1,5.05;Track 5 - Coming soon]"
 		.. "box[5.2,4.7;4.2,1.2;#4a4a4a]label[5.6,5.05;Track 6 - Coming soon]"
-		.. "label[0.6,6.4;Choose a track to start a new three-lap race.]")
+		.. "label[0.6,6.4;As race host, choose the open track for everyone.]")
 end
 
 local function choose_track(player, track_name)
@@ -527,6 +545,15 @@ local function choose_track(player, track_name)
 	if not selected_drivers[name] then
 		show_drivers(player)
 		return
+	end
+	if race_host and race_host ~= name then
+		track_name = open_track
+		if not track_name then
+			return false, "The race host has not selected a track yet."
+		end
+	else
+		race_host = name
+		open_track = track_name
 	end
 	cleanup(name)
 	local request = {attempts = 0}
@@ -560,13 +587,26 @@ local function choose_track(player, track_name)
 				else
 					joining[name] = nil
 					minetest.log("error", "[ww_race] Could not generate track for " .. name)
-					minetest.chat_send_player(name, "Could not load the track. Please choose another track or retry.")
-					show_menu(current)
+					if name == race_host then
+						minetest.chat_send_player(name, "Could not load the track. Please choose another track or retry.")
+						show_menu(current)
+					else
+						minetest.chat_send_player(name,
+							"Could not load the host's track. Ask the race host to retry.")
+					end
 				end
 			end)
 		end)
 	end
 	load_spawn()
+end
+
+local function continue_joining(player)
+	if open_track then
+		choose_track(player, open_track)
+	else
+		show_menu(player)
+	end
 end
 
 minetest.register_on_joinplayer(function(player)
@@ -589,13 +629,13 @@ minetest.register_on_player_receive_fields(function(player, formname, fields)
 			if players[name] then
 				apply_driver(player, drivers[choice])
 			else
-				show_menu(player)
+				continue_joining(player)
 			end
 		elseif fields.quit and not players[name] then
 			minetest.after(0.1, function()
 				local current = minetest.get_player_by_name(name)
 				if current and not players[name] and not joining[name] then
-					if selected_drivers[name] then show_menu(current) else show_drivers(current) end
+					if selected_drivers[name] then continue_joining(current) else show_drivers(current) end
 				end
 			end)
 		end
@@ -614,17 +654,20 @@ minetest.register_on_player_receive_fields(function(player, formname, fields)
 		local name = player:get_player_name()
 		minetest.after(0.1, function()
 			local current = minetest.get_player_by_name(name)
-			if current and not players[current:get_player_name()] then show_menu(current) end
+			if current and not players[name] and not joining[name] then continue_joining(current) end
 		end)
 	end
 	return true
 end)
 
 minetest.register_chatcommand("tracks", {
-	description = "Choose a track",
+	description = "Choose the track as race host",
 	func = function(name)
 		local player = minetest.get_player_by_name(name)
 		if not player then return false, "Player not found." end
+		if race_host and race_host ~= name then
+			return false, "Only the race host can choose a track."
+		end
 		joining[name] = nil
 		if selected_drivers[name] then show_menu(player) else show_drivers(player) end
 		return true
@@ -665,9 +708,17 @@ minetest.register_chatcommand("audio", {
 })
 
 minetest.register_on_leaveplayer(function(player)
-	joining[player:get_player_name()] = nil
-	cleanup(player:get_player_name())
-	selected_drivers[player:get_player_name()] = nil
+	local name = player:get_player_name()
+	joining[name] = nil
+	cleanup(name)
+	selected_drivers[name] = nil
+	if race_host == name then
+		race_host, open_track = nil, nil
+		for next_host, session in pairs(players) do
+			race_host, open_track = next_host, session.track_name
+			break
+		end
+	end
 end)
 
 local scenery_timer = 0
