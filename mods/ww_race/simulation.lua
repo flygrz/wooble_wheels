@@ -158,6 +158,16 @@ function sim.on_lava(x, z, track)
 		and not sim.on_road(x, z, track)
 end
 
+function sim.surface_at(x, z, track)
+	track = track or sim.tracks.meadow
+	if sim.on_road(x, z, track) then return "road" end
+	if sim.on_water(x, z, track) then return "water" end
+	if sim.on_lava(x, z, track) then return "lava" end
+	if track == sim.tracks.dinosaur then return "sand" end
+	if track == sim.tracks.monster then return "ash" end
+	return "grass"
+end
+
 function sim.crossed(gate, old, new)
 	local a = (old[gate.axis] - gate.value) * gate.direction
 	local b = (new[gate.axis] - gate.value) * gate.direction

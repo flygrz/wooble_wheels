@@ -75,6 +75,9 @@ return function(api, storage)
 		elseif state.wrong_way and not previous.wrong_way then
 			effect(name, "ww_note_c", 0.55)
 		end
+		if state.surface == "lava" and previous.surface ~= "lava" then
+			effect(name, "ww_lava_bubble", 0.65)
+		end
 		session.ambience_time = session.ambience_time - dt
 		if session.ambience_time <= 0 then
 			if not state.finished then

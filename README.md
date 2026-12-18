@@ -30,11 +30,13 @@ slots are reserved for future content.
   Settings are saved per player; select 0 to mute either.
 - **Escape** opens Luanti's pause menu in single-player.
 
-These are Luanti's default key bindings. For arrow keys, assign **Forward**,
-**Left**, and **Right** to the corresponding arrows in Luanti's Controls
-settings; those bindings replace the WASD defaults.
-Driving on grass, desert sand, in the river or in lava slows the kart; the bridges are
-full-speed road. The outer boundary keeps the kart on the
+These are Luanti's default key bindings. For arrow keys or a controller, map
+the desired inputs to **Forward**, **Left**, and **Right** in Luanti's Controls
+settings. Controller bindings depend on the device and platform.
+Driving on grass, desert sand, in the river or in lava slows the kart. Grass
+blocks crossed by karts become dirt and stay marked in that world; water kicks
+up splashes, and entering lava gives a brief harmless spark-and-bubble effect.
+The bridges are full-speed road. The outer boundary keeps the kart on the
 course; restart if you want to return to the start. Race progress and time
 are local to each player and reset on reconnect. Castle walls and towers
 block karts, while their gateways remain open. This prototype supports
@@ -80,17 +82,30 @@ empty terrain, create a new Wobble Wheels world.
 
 ## Development and testing
 
-The game has no external mod dependencies. To run deterministic tests, create
-a disposable world for this game, put `ww_run_tests = true` in a separate
-Luanti configuration file, and run:
+The initial supported target is Linux desktop with Luanti 5.12 or newer
+(locally verified with Luanti 5.15.2). Other platforms have not yet been
+validated as release targets. The game has no external mod dependencies.
+
+With Luanti and Python 3 installed, run the deterministic in-game tests in an
+isolated temporary user directory and world:
 
 ```sh
-luanti --server --gameid wooble_wheels --world /path/to/disposable-world \
-  --config /path/to/test.conf --logfile ''
+python3 tools/run_tests.py
 ```
 
-The server logs `Simulation, track and audio tests passed` and exits on success.
-Never enable this setting in your normal configuration: it shuts down the server.
+The runner exits non-zero on test failure and removes its temporary world.
+Never enable `ww_run_tests` in your normal configuration: it shuts down the
+server after testing.
+
+Check that every distributed model, texture, sound and menu image is named in
+the attribution manifest:
+
+```sh
+python3 tools/check_asset_credits.py
+```
+
+Both commands are also available as tasks in VS Code. See
+[contribution guidance](CONTRIBUTING.md) before making changes.
 
 For the interactive two-client integration test, link `tests/multiplayer` as
 `worldmods/ww_multiplayer_test` in a disposable world, then start a local

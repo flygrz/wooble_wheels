@@ -261,7 +261,7 @@ consent and supervision. Track:
 
 ## 10. Milestones
 
-### M0 — Repository and policy baseline
+### M0 — Repository and policy baseline (complete)
 
 - Establish the repository structure and basic game metadata.
 - Add the README, manual outline, split license, attribution manifest, AI
@@ -272,17 +272,31 @@ consent and supervision. Track:
 **Exit criterion:** clean installation, documented development commands, and
 a passing baseline CI/license check.
 
+**Completion record:** Linux desktop is the initial supported target, with
+Luanti 5.12 or newer. The temporary-world runner passes on Luanti 5.15.2;
+asset-credit coverage passes locally and is enforced by the policy workflow.
+VS Code tasks and contributor guidance document both checks.
+
 ### M1 — Driving vertical slice
 
 - Implement one original kart rig and six movement settings.
 - Add steering, acceleration, grass/water, collision wobble, and recovery.
-- Add keyboard/controller input and touch controls.
+- Add keyboard/controller input. Touch controls are deferred for now.
 - Add one compact test track, three checkpoints, three laps, ranking, and
   restart.
 - Include temporary correctly licensed or project-original placeholder media.
 
 **Exit criterion:** a complete three-lap race is easy to enter, understand,
-finish, and restart using keyboard, controller, and touch.
+finish, and restart using keyboard and controller. Touch is deferred.
+
+**Status check:** deterministic steering, acceleration, off-road slowdown,
+ordered checkpoints, three-lap completion, restart, and several playable
+tracks are implemented. Grass now leaves dirt marks, water produces splashes,
+and entering harmless lava produces a brief visual/audio cue. M1 remains
+incomplete: the planned six movement settings, original kart rig, race
+ranking, and collision wobble/recovery flow are not yet implemented or
+validated. Controller input can use Luanti's configurable controls, but
+device-specific controller testing remains outstanding.
 
 ### M2 — Race system and HUD
 

@@ -94,8 +94,6 @@ return function(track, sim)
 	minetest.swap_node = function(pos, node) nodes[key(pos)] = node.name end
 	track.place_arrows("meadow")
 	track.place_arrows("meadow")
-	minetest.emerge_area, minetest.after = old_emerge, old_after
-	minetest.get_node_or_nil, minetest.swap_node = old_get, old_swap
 	for dz = -1, 1 do
 		for dx = -1, 1 do
 			local first, second = def.arrows[1], def.arrows[2]
@@ -107,6 +105,15 @@ return function(track, sim)
 				"modified road was overwritten or partially painted")
 		end
 	end
+	local mark = {x = 4, y = 0, z = 12}
+	nodes[key(mark)] = "ww_race:grass"
+	assert(track.mark_grass_as_dirt(mark) and nodes[key(mark)] == "ww_race:dirt",
+		"grass was not marked as dirt")
+	nodes[key(mark)] = "ww_race:road"
+	assert(not track.mark_grass_as_dirt(mark) and nodes[key(mark)] == "ww_race:road",
+		"driving effect changed a non-grass node")
+	minetest.emerge_area, minetest.after = old_emerge, old_after
+	minetest.get_node_or_nil, minetest.swap_node = old_get, old_swap
 	assert(not sim.on_road(44, -16, sim.tracks.meadow)
 		and sim.on_road(44, -16, sim.tracks.dinosaur), "dinosaur curve missing")
 	assert(track.hill_height(80, 72) > 20, "mountain scenery missing")

@@ -41,6 +41,12 @@ return function(sim, track)
 	assert(s.speed <= 3.001, "river did not slow the kart")
 	assert(sim.on_road(0, -22) and not sim.on_water(0, -22),
 		"bridge did not count as road")
+	assert(sim.surface_at(0, -22) == "road" and sim.surface_at(0, 0) == "water",
+		"meadow surface classification failed")
+	assert(sim.surface_at(0, 0, sim.tracks.castle) == "grass"
+		and sim.surface_at(0, 0, sim.tracks.dinosaur) == "sand"
+		and sim.surface_at(0, 0, sim.tracks.monster) == "lava",
+		"off-road surface classification failed")
 	s.x, s.z, s.yaw, s.speed = 35, -22, -math.pi / 2, 9
 	sim.step(s, {up = true}, 0.25)
 	assert(s.x <= 35, "kart escaped the track")

@@ -13,6 +13,7 @@ local function node(name, description, texture)
 	})
 end
 node("grass", "Grass", "default_grass.png")
+node("dirt", "Dirt track", "default_dirt.png")
 node("road", "Road", "default_stone.png")
 node("rail", "Guardrail", "default_wood.png")
 node("marker", "Checkpoint", "default_steel_block.png^[colorize:#ffd43b:110")
@@ -297,6 +298,7 @@ local function reset(player, session)
 	session.state = sim.new(session.track_name)
 	local state = session.state
 	state.z = state.z + session.lane
+	session.surface = sim.surface_at(state.x, state.z, state.track)
 	session.kart:set_pos({x = state.x + state.track.offset, y = 1.1, z = state.z})
 	session.kart:set_yaw(state.yaw)
 	player:set_look_horizontal(state.yaw)
@@ -329,7 +331,8 @@ local function start(player, track_name)
 		return
 	end
 	local session = {kart = kart, parts = {}, track_name = track_name, lane = lane,
-		state = state, restart_down = false}
+		state = state, restart_down = false, surface = sim.surface_at(state.x, state.z, state.track),
+		surface_effect_time = 0, dirt_mark_time = 0}
 	players[name] = session
 	if track_name == "monster" then
 		player:override_day_night_ratio(0.45)
@@ -558,6 +561,54 @@ minetest.register_on_leaveplayer(function(player)
 end)
 
 local scenery_timer = 0
+local function add_track_particle(name, pos, velocity, texture, expiration, size, glow)
+	minetest.add_particle({
+		pos = pos, velocity = velocity, acceleration = {x = 0, y = -2, z = 0},
+		expirationtime = expiration, size = size, collisiondetection = false,
+		vertical = false, texture = texture, glow = glow or 0, playername = name,
+	})
+end
+
+local function surface_effect(name, session, state, surface, previous_surface, dt)
+	local world_x = state.x + state.track.offset
+	local world_z = state.z
+	if surface == "grass" and state.speed >= 1.5 then
+		session.dirt_mark_time = session.dirt_mark_time - dt
+		if session.dirt_mark_time <= 0 then
+			track.mark_grass_as_dirt({x = math.floor(world_x), y = 0, z = math.floor(world_z)})
+			session.dirt_mark_time = 0.2
+		end
+	end
+
+	if surface == "lava" and previous_surface ~= "lava" then
+		local rear_x = world_x + math.sin(state.yaw) * 2
+		local rear_z = world_z - math.cos(state.yaw) * 2
+		for i = -2, 2 do
+			add_track_particle(name, {x = rear_x, y = 1.1, z = rear_z},
+				{x = i * 1.4, y = 2.5 + math.abs(i) * 0.5, z = -i * 1.2},
+				"default_lava.png", 0.45, 1.2, 12)
+		end
+		return
+	end
+
+	if surface ~= "water" and surface ~= "grass" then return end
+	session.surface_effect_time = session.surface_effect_time - dt
+	if session.surface_effect_time > 0 or state.speed < 1.5 then return end
+	session.surface_effect_time = 0.18
+	local rear_x = world_x + math.sin(state.yaw) * 2
+	local rear_z = world_z - math.cos(state.yaw) * 2
+	if surface == "water" then
+		for i = -1, 1, 2 do
+			add_track_particle(name, {x = rear_x, y = 0.3, z = rear_z},
+				{x = i * 1.1, y = 1.6, z = -i * 0.6}, "default_river_water.png", 0.4, 0.8)
+		end
+	else
+		add_track_particle(name, {x = rear_x, y = 0.8, z = rear_z},
+			{x = math.sin(state.yaw) * 0.8, y = 1.2, z = -math.cos(state.yaw) * 0.8},
+			"default_dirt.png", 0.45, 1)
+	end
+end
+
 minetest.register_globalstep(function(dt)
 	for name, session in pairs(players) do
 		local player = minetest.get_player_by_name(name)
@@ -569,12 +620,18 @@ minetest.register_globalstep(function(dt)
 			local previous_lap = session.state.lap
 			local was_finished = session.state.finished
 			local was_wrong_way = session.state.wrong_way
+			local previous_surface = session.surface
 			sim.step(session.state, controls, dt,
 				session.track_name == "castle" and track.castle_blocked or nil)
 			local state = session.state
+			local surface = sim.surface_at(state.x, state.z, state.track)
+			state.surface = surface
 			audio.step(name, state, {
 				lap = previous_lap, finished = was_finished, wrong_way = was_wrong_way,
+				surface = previous_surface,
 			}, dt)
+			surface_effect(name, session, state, surface, previous_surface, dt)
+			session.surface = surface
 			session.kart:set_pos({x = state.x + state.track.offset, y = 1.1, z = state.z})
 			session.kart:set_yaw(state.yaw)
 			player:set_look_horizontal(state.yaw)

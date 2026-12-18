@@ -35,6 +35,12 @@ return function(create_audio)
 	audio.step("one", moving, idle, 0.1)
 	audio.step("one", moving, moving, 0.1)
 	assert(count("one", "ww_engine") == 1 and count("two", "ww_engine") == 0)
+	local lava = {speed = 2, lap = 1, finished = false, wrong_way = false, surface = "lava"}
+	local road = {speed = 2, lap = 1, finished = false, wrong_way = false, surface = "road"}
+	audio.step("one", lava, road, 0.1)
+	assert(last_sound() == "ww_lava_bubble", "lava entry effect missing")
+	audio.step("one", lava, lava, 0.1)
+	assert(last_sound() == "ww_lava_bubble", "lava effect repeated while still in lava")
 	audio.receive("one", {save = true, music = "0", effects = "0"})
 	assert(count("one") == 0 and count("two", "ww_music_castle") == 1)
 	local before = #calls

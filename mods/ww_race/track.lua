@@ -2,7 +2,7 @@ return function(sim)
 local ids = {}
 for _, name in ipairs({"road", "grass", "rail", "marker", "finish", "bridge", "river",
 		"flower_rose", "flower_dandelion_yellow", "flower_geranium", "flower_viola", "flower_tulip",
-		"tree", "leaves", "jungle_tree", "jungle_leaves", "earth", "cliff", "trail", "dry_grass",
+		"tree", "leaves", "jungle_tree", "jungle_leaves", "earth", "cliff", "trail", "dirt", "dry_grass",
 		"sand", "desert_sand", "shrub", "cobble", "stone_brick", "clay_brick",
 		"castle_window", "castle_banner", "dark_road", "obsidian", "lava", "mese_lamp"}) do
 	ids[name] = minetest.get_content_id("ww_race:" .. name)
@@ -462,8 +462,16 @@ local function place_arrows(name)
 	end
 end
 
+local function mark_grass_as_dirt(pos)
+	local node = minetest.get_node_or_nil(pos)
+	if not node or node.name ~= "ww_race:grass" then return false end
+	minetest.swap_node(pos, {name = "ww_race:dirt"})
+	return true
+end
+
 return {tile = tile, course_tile = course_tile, hill_height = hill_height,
 	desert_height = desert_height, surrounding_dinosaurs = surrounding_dinosaurs,
 	castle_animals = castle_animals, castle_blocked = castle_blocked,
-	monster_lamps = monster_lamps, monster_spectators = monster_spectators, place_arrows = place_arrows}
+	monster_lamps = monster_lamps, monster_spectators = monster_spectators,
+	place_arrows = place_arrows, mark_grass_as_dirt = mark_grass_as_dirt}
 end

@@ -1,0 +1,13 @@
+name: Policy checks
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  asset-credits:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check asset credit coverage
+        run: python3 tools/check_asset_credits.py

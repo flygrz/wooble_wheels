@@ -1,0 +1,19 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Wobble Wheels: Run deterministic tests",
+      "type": "process",
+      "command": "python3",
+      "args": ["${workspaceFolder}/tools/run_tests.py"],
+      "problemMatcher": []
+    },
+    {
+      "label": "Wobble Wheels: Check asset credits",
+      "type": "process",
+      "command": "python3",
+      "args": ["${workspaceFolder}/tools/check_asset_credits.py"],
+      "problemMatcher": []
+    }
+  ]
+}
