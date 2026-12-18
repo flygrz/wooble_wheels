@@ -9,10 +9,22 @@ Hollow winds past glowing lava, lamps and friendly monsters at night.
 
 ## Play
 
-Install Luanti 5.12 or newer. Put this repository in your Luanti user games
-directory as `wooble_wheels` (on Linux: `~/.minetest/games/wooble_wheels`),
-start Luanti, select **Wobble Wheels**, create a new world and play it in
-single-player mode. Use a new world rather than an existing game world.
+Install Luanti 5.17 or newer for built-in gamepad support. On Ubuntu with the
+[official stable PPA](https://www.luanti.org/downloads/) configured, install
+the `minetest` package to get the current Luanti release. If Ubuntu's `luanti`
+package is already installed, remove it first; both packages own the same
+desktop launcher file, and removing `luanti` does not remove user worlds:
+
+```sh
+sudo apt remove luanti
+sudo apt update
+sudo apt install minetest
+```
+
+Put this repository in your Luanti user games directory as `wooble_wheels`
+(on Linux: `~/.minetest/games/wooble_wheels`), start Luanti, select
+**Wobble Wheels**, create a new world and play it in single-player mode. Use a
+new world rather than an existing game world.
 After the world loads, choose Riley, Mittens, Knight Rowan or Moss the Monster,
 then Flower Meadow, Dinosaur Valley, Castle Circuit or Monster Hollow. Two driver slots and two track
 slots are reserved for future content.
@@ -37,6 +49,8 @@ slots are reserved for future content.
 These are Luanti's default key bindings. For arrow keys or a controller, map
 the desired inputs to **Forward**, **Left**, and **Right** in Luanti's Controls
 settings. Controller bindings depend on the device and platform.
+Luanti 5.17 adds built-in gamepad controls for gameplay, but gamepads cannot
+navigate menus; use a keyboard for menus.
 Driving on grass, desert sand, in the river or in lava slows the kart. Grass
 blocks crossed by karts become dirt and revert to grass when their map blocks
 are loaded again, including after a world restart. Water kicks up splashes,
@@ -72,7 +86,8 @@ In two other terminals, start one client each:
 
 ```sh
 luanti --go --address 127.0.0.1 --port 31001 --name Racer1 --config "$HOME/.minetest/wobble-clients/player1.conf"
-luanti --go --address 127.0.0.1 --port 31001 --name Racer2 --config "$HOME/.minetest/wobble-clients/player2.conf"
+SDL_JOYSTICK_ALLOW_BACKGROUND_EVENTS=1 luanti --go --address 127.0.0.1 --port 31001 --name Racer2 \
+  --config "$HOME/.minetest/wobble-clients/player2.conf"
 ```
 
 The first player to choose a track becomes race host and chooses the course.
@@ -85,6 +100,11 @@ briefly on contact, and play a short cue. Only the focused window receives
 keyboard input; arrange the windows and input devices accordingly. Stop the
 server with Ctrl+C when finished.
 
+For keyboard-plus-gamepad play, use the keyboard in one focused client and
+configure the gamepad only in the second client's separate config. The
+background gamepad setup still needs real-device validation. Use the keyboard
+to navigate both clients' menus one at a time.
+
 The courses generate in separate areas of the world. Direction markings are
 added to existing courses when selected, without replacing altered road
 sections. If a previously explored world already generated these areas as
@@ -92,9 +112,9 @@ empty terrain, create a new Wobble Wheels world.
 
 ## Development and testing
 
-The initial supported target is Linux desktop with Luanti 5.12 or newer
-(locally verified with Luanti 5.15.2). Other platforms have not yet been
-validated as release targets. The game has no external mod dependencies.
+The initial supported target is Linux desktop with Luanti 5.17 or newer.
+Other platforms have not yet been validated as release targets. The game has
+no external mod dependencies.
 
 With Luanti and Python 3 installed, run the deterministic in-game tests in an
 isolated temporary user directory and world:

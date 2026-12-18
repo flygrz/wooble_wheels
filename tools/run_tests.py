@@ -16,7 +16,7 @@ SUCCESS_MARKER = "Simulation, track and audio tests passed"
 def main() -> int:
     executable = shutil.which("luanti") or shutil.which("minetest")
     if executable is None:
-        print("Luanti is required; install Luanti 5.12 or newer and retry.", file=sys.stderr)
+        print("Luanti is required; install Luanti 5.17 or newer and retry.", file=sys.stderr)
         return 1
 
     with tempfile.TemporaryDirectory(prefix="wooble-wheels-tests-") as temporary:

@@ -29,8 +29,12 @@ to reproduce.
 
 ### Constraints and risks
 
-- Luanti has no native split-screen. Two instances must be coordinated as
-  separate local processes; true shared-screen rendering is out of scope.
+- Luanti has no native split-screen. Local two-player remains two separate
+  clients; true shared-view rendering and simultaneous keyboard control of two
+  windows are out of scope. The intended input pairing is keyboard for one
+  client and a gamepad for the other, with the keyboard shared for menus.
+- Background gamepad input and isolation between clients depend on Luanti/SDL
+  behavior and per-instance bindings; validate this on Luanti 5.17 or newer.
 - In-engine vehicle synchronization, collision recovery, and controller
   behavior require real-device and child playtesting.
 - Reusing Minetest/Luanti assets is only safe when each file's origin and
@@ -58,8 +62,8 @@ creating all six tracks or importing a large amount of art.
 - Simple, readable controls: steer left/right and accelerate, with no brake
   or shooting mechanics.
 - Keyboard support for WASD and arrows.
-- Controller support, including 8BitDo Zero 2, through Luanti input mapping
-  and tested fallback bindings.
+- Gamepad support through Luanti 5.17 or newer input mapping, including one
+  real-device-validated model for the keyboard-plus-gamepad setup.
 - Touch controls sized for small screens, with optional left/right steering
   and a prominent accelerate control.
 - Six selectable drivers with fixed, original names and clearly different
@@ -155,7 +159,11 @@ Provide launch scripts and documentation for two local instances with:
 - Distinct `--config`, `--world`, and game data paths.
 - Distinct ports if networking is enabled.
 - No assumptions about a single global lock file.
-- Repeatable per-instance controller and keyboard focus instructions.
+- One keyboard-controlled client and one gamepad-controlled client.
+- Bind gamepad actions only in the gamepad client's configuration; launch that
+  client with SDL background joystick events enabled.
+- Use the keyboard to navigate each client's menus, focusing one window at a
+  time. Keyboard gameplay remains limited to the focused client.
 - A deterministic no-network smoke test for each instance.
 
 ## 6. Asset and licensing plan
@@ -242,9 +250,11 @@ Test deterministic logic for:
 - Start Luanti with the game and load a known test map.
 - Join, spawn, select driver, race, finish, restart, and quit.
 - Validate missing/invalid asset failures visibly in logs.
-- Start two isolated instances on one computer and confirm stable controls.
-- Exercise each input method independently: WASD, arrows, controller, and
-  touch.
+- Start two isolated instances and verify the keyboard controls only the
+  focused client while the gamepad controls the background client.
+- Confirm the controller does not move both racers, menus can be handled in
+  sequence with the keyboard, and controller reconnect works.
+- Exercise keyboard and gamepad controls independently. Touch remains deferred.
 - Confirm audio sliders affect only their intended buses.
 
 ### Manual acceptance testing
@@ -273,9 +283,11 @@ consent and supervision. Track:
 a passing baseline CI/license check.
 
 **Completion record:** Linux desktop is the initial supported target, with
-Luanti 5.12 or newer. The temporary-world runner passes on Luanti 5.15.2;
-asset-credit coverage passes locally and is enforced by the policy workflow.
-VS Code tasks and contributor guidance document both checks.
+Luanti 5.17 or newer, to use its initial built-in gamepad support. The
+temporary-world runner and physical gamepad behavior must be revalidated on
+the upgraded runtime. Asset-credit coverage passes locally and is enforced by
+the policy workflow. VS Code tasks and contributor guidance document both
+checks.
 
 ### M1 — Driving vertical slice
 
@@ -346,8 +358,9 @@ uses only approved, documented media.
 - Validate touch and multiple UI scales/aspect ratios.
 - Complete reduced-motion, high-contrast, and volume options.
 
-**Exit criterion:** two local instances remain stable and the lowest supported
-performance target maintains a usable frame rate.
+**Exit criterion:** two local instances remain stable with one keyboard player
+and one gamepad player; the keyboard can navigate menus for both, and the
+lowest supported performance target maintains a usable frame rate.
 
 ### M5 — Publication candidate
 
@@ -368,7 +381,8 @@ The first public release is complete only when:
 
 - all six tracks and six drivers are playable;
 - races are three laps and cannot be invalidated by simple checkpoint abuse;
-- keyboard, a tested 8BitDo Zero 2 mapping, and touch controls work;
+- keyboard play and the keyboard-plus-gamepad two-instance setup work on
+  Luanti 5.17 or newer; touch remains deferred;
 - minimap and rear-view mirror can each be enabled or disabled;
 - collision and terrain behavior are forgiving and tested;
 - music and effects volumes can be configured independently;
@@ -388,7 +402,7 @@ The first public release is complete only when:
 The repository and planning work do not need these answers, but they should be
 resolved before their dependent milestones:
 
-1. Which Luanti version range is the first supported release?
+1. Luanti 5.17 or newer is the minimum for the first supported release.
 2. Which platforms are release targets: Linux, Windows, macOS, Android, or a
    subset?
 3. Are the six track themes fixed now, or should they be selected after the
@@ -405,9 +419,8 @@ resolved before their dependent milestones:
    LGPL-2.1-or-later, or another OSI-approved license?
 9. Should all original media use CC0, CC BY, or another clear separate media
    license?
-10. Is the requested `8BitDo Zero 2` available for physical controller
-    validation, or will its mapping initially depend on documented
-    standard-gamepad testing?
+10. Which physical gamepad is available for validating background input and
+    the keyboard-plus-gamepad two-instance setup?
 
 ## 13. Immediate next actions
 
