@@ -1,5 +1,7 @@
 return function(sim)
 local ids = {}
+local dirt_storage = minetest.get_mod_storage()
+local dirt_key_prefix = "track_dirt:"
 for _, name in ipairs({"road", "grass", "rail", "marker", "finish", "bridge", "river",
 		"flower_rose", "flower_dandelion_yellow", "flower_geranium", "flower_viola", "flower_tulip",
 		"tree", "leaves", "jungle_tree", "jungle_leaves", "earth", "cliff", "trail", "dirt", "dry_grass",
@@ -465,13 +467,67 @@ end
 local function mark_grass_as_dirt(pos)
 	local node = minetest.get_node_or_nil(pos)
 	if not node or node.name ~= "ww_race:grass" then return false end
+	local key = dirt_key_prefix .. pos.x .. ":" .. pos.z
+	dirt_storage:set_string(key, "1")
 	minetest.swap_node(pos, {name = "ww_race:dirt"})
 	return true
 end
+
+local function restore_dirt_mark(pos, key)
+	local node = minetest.get_node_or_nil(pos)
+	if not node or node.name == "ignore" then return false end
+	if node.name == "ww_race:dirt" then
+		minetest.swap_node(pos, {name = "ww_race:grass"})
+	end
+	dirt_storage:set_string(key, "")
+	return true
+end
+
+local function restore_dirt_marks()
+	local groups = {}
+	for key, value in pairs(dirt_storage:to_table().fields) do
+		local x, z = key:match("^" .. dirt_key_prefix .. "([%-]?%d+):([%-]?%d+)$")
+		if value ~= "" and x and z then
+			local pos = {x = tonumber(x), y = 0, z = tonumber(z)}
+			local block_x, block_z = math.floor(pos.x / 16), math.floor(pos.z / 16)
+			local block_key = block_x .. ":" .. block_z
+			local group = groups[block_key]
+			if not group then
+				group = {block_x = block_x, block_z = block_z, marks = {}}
+				groups[block_key] = group
+			end
+			group.marks[#group.marks + 1] = {key = key, pos = pos}
+		end
+	end
+
+	for _, group in pairs(groups) do
+		local minp = {x = group.block_x * 16, y = 0, z = group.block_z * 16}
+		local maxp = {x = minp.x + 15, y = 0, z = minp.z + 15}
+		local failed = false
+		minetest.emerge_area(minp, maxp, function(_, action, remaining)
+			if action == minetest.EMERGE_ERRORED then failed = true end
+			if remaining ~= 0 then return end
+			minetest.after(0, function()
+				if failed then
+					minetest.log("error", "[ww_race] Could not restore old grass track marks")
+					return
+				end
+				for _, mark in ipairs(group.marks) do
+					if not restore_dirt_mark(mark.pos, mark.key) then
+						minetest.log("error", "[ww_race] Could not read an old grass track mark")
+					end
+				end
+			end)
+		end)
+	end
+end
+
+minetest.register_on_mods_loaded(restore_dirt_marks)
 
 return {tile = tile, course_tile = course_tile, hill_height = hill_height,
 	desert_height = desert_height, surrounding_dinosaurs = surrounding_dinosaurs,
 	castle_animals = castle_animals, castle_blocked = castle_blocked,
 	monster_lamps = monster_lamps, monster_spectators = monster_spectators,
+	restore_dirt_mark = restore_dirt_mark,
 	place_arrows = place_arrows, mark_grass_as_dirt = mark_grass_as_dirt}
 end
