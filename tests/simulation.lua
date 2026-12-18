@@ -95,6 +95,26 @@ return function(sim, track)
 	drive("castle", castle_route)
 	drive("castle", castle_route, 3)
 	drive("castle", castle_route, -3)
+	local monster_route = {
+		{x = 18, z = -41}, {x = 32, z = -35}, {x = 46, z = -31}, {x = 50, z = -20},
+		{x = 41, z = -11}, {x = 35, z = 0}, {x = 45, z = 11}, {x = 46, z = 24},
+		{x = 35, z = 34}, {x = 20, z = 42}, {x = 4, z = 37}, {x = -12, z = 43},
+		{x = -30, z = 37}, {x = -45, z = 28}, {x = -50, z = 15}, {x = -39, z = 4},
+		{x = -46, z = -8}, {x = -50, z = -22}, {x = -35, z = -37},
+		{x = -20, z = -42}, {x = 0, z = -42},
+	}
+	drive("monster", monster_route)
+	drive("monster", monster_route, 3)
+	drive("monster", monster_route, -3)
+	assert(sim.on_lava(0, 0, sim.tracks.monster), "monster lava missing")
+	assert(not sim.on_lava(0, -42, sim.tracks.monster), "lava bridge should be full-speed road")
+	s = sim.new("monster")
+	s.x, s.z, s.speed = 0, 0, 9
+	for _ = 1, 30 do
+		s.x, s.z = 0, 0
+		sim.step(s, {up = true}, 0.05)
+	end
+	assert(s.speed <= 3.001, "lava did not slow the kart")
 	local function approach(x, z, yaw, check)
 		local kart = sim.new("castle")
 		kart.x, kart.z, kart.yaw, kart.speed = x, z, yaw, 9
@@ -121,7 +141,7 @@ return function(sim, track)
 	for _ = 1, 30 do sim.step(sliding, {up = true}, 0.05, track.castle_blocked) end
 	assert(sliding.x > 6 and sliding.z < -19 and not track.castle_blocked(sliding.x, sliding.z),
 		"kart could not slide along a castle wall")
-	for _, name in ipairs({"meadow", "dinosaur", "castle"}) do
+	for _, name in ipairs({"meadow", "dinosaur", "castle", "monster"}) do
 		s = sim.new(name)
 		s.x, s.yaw, s.speed = 10, math.pi / 2, 9
 		for _ = 1, 20 do sim.step(s, {up = true}, 0.05) end

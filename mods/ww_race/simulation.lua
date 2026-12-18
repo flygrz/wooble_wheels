@@ -58,6 +58,29 @@ sim.tracks = {
 			{axis = "z", value = 0, other = "x", center = -42, direction = -1, label = "village bend"},
 			{axis = "x", value = 0, other = "z", center = -40, direction = 1, label = "finish line"},
 		}},
+	monster = {offset = 3584, start_z = -42, outer_x = 56, outer_z = 52,
+		surface = "dark_road", lava = true,
+		path = {
+			{x = -20, z = -42}, {x = 0, z = -42}, {x = 18, z = -41},
+			{x = 32, z = -35}, {x = 46, z = -31}, {x = 50, z = -20},
+			{x = 41, z = -11}, {x = 35, z = 0}, {x = 45, z = 11},
+			{x = 46, z = 24}, {x = 35, z = 34}, {x = 20, z = 42},
+			{x = 4, z = 37}, {x = -12, z = 43}, {x = -30, z = 37},
+			{x = -45, z = 28}, {x = -50, z = 15}, {x = -39, z = 4},
+			{x = -46, z = -8}, {x = -50, z = -22}, {x = -35, z = -37},
+		},
+		arrows = {
+			{x = 8, z = -42, direction = "east", surface = "dark_road"},
+			{x = -12, z = 43, direction = "west", surface = "dark_road"},
+		},
+		gates = {
+			{axis = "x", value = 18, other = "z", center = -41, direction = 1, label = "lava bend"},
+			{axis = "z", value = -11, other = "x", center = 41, direction = 1, label = "monster pass"},
+			{axis = "z", value = 11, other = "x", center = 45, direction = 1, label = "twisting turn"},
+			{axis = "x", value = 0, other = "z", center = 39, direction = -1, label = "north bridge"},
+			{axis = "z", value = 4, other = "x", center = -39, direction = -1, label = "rocky bend"},
+			{axis = "x", value = 0, other = "z", center = -42, direction = 1, label = "finish line"},
+		}},
 }
 
 local function make_curve(points)
@@ -130,6 +153,11 @@ function sim.on_water(x, z, track)
 	return track.water and math.abs(x) < 4.5 and not sim.on_road(x, z, track)
 end
 
+function sim.on_lava(x, z, track)
+	return track.lava and (math.abs(x) < 4.5 or x * x + z * z <= 15 * 15)
+		and not sim.on_road(x, z, track)
+end
+
 function sim.crossed(gate, old, new)
 	local a = (old[gate.axis] - gate.value) * gate.direction
 	local b = (new[gate.axis] - gate.value) * gate.direction
@@ -169,7 +197,8 @@ function sim.step(state, controls, dt, is_blocked)
 		local step = math.min(remaining, 0.05)
 		remaining = remaining - step
 		local limit = sim.on_road(state.x, state.z, state.track) and 9
-			or (sim.on_water(state.x, state.z, state.track) and 3 or 4)
+			or ((sim.on_water(state.x, state.z, state.track)
+				or sim.on_lava(state.x, state.z, state.track)) and 3 or 4)
 		local target = controls.up and limit or 0
 		local rate = target > state.speed and 5 or 7
 		if state.speed < target then

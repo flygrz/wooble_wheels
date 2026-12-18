@@ -2,6 +2,7 @@
 local stage, elapsed, stage_time = "join", 0, 0
 local first_kart, second_kart, first_start, second_start
 local test_castle = minetest.settings:get_bool("ww_test_castle", false)
+local test_monster = minetest.settings:get_bool("ww_test_monster", false)
 
 local function advance(next_stage)
 	stage, stage_time = next_stage, 0
@@ -35,11 +36,54 @@ local function animal_count()
 	})
 end
 
+local function monster_count()
+	return scenery_count({x = 3584, y = 5, z = 0}, {["ww_race:monster_spectator"] = true})
+end
+
+local function check_monster(first, second)
+	if stage == "join" and first and second and first:get_attach() and second:get_attach() then
+		first_kart, second_kart = first:get_attach(), second:get_attach()
+		assert(first:get_properties().mesh == "mobs_mese_monster.b3d", "monster driver missing")
+		assert(second:get_properties().mesh == "character.b3d", "second driver is not Riley")
+		assert(first_kart:get_pos().x > 3500 and second_kart:get_pos().x > 3500)
+		assert(math.abs(first:get_day_night_ratio() - 0.45) < 0.01
+			and math.abs(second:get_day_night_ratio() - 0.45) < 0.01, "monster night missing")
+		assert(first:get_sky(true).type == "plain" and second:get_sky(true).type == "plain")
+		assert(not first:get_sun().visible and not second:get_sun().visible, "sun visible at night")
+		advance("monster-scenery")
+	elseif stage == "monster-scenery" and first and second and monster_count() > 0 then
+		local light = minetest.get_node_light({x = 3584 - 13, y = 4, z = -31}, 0)
+		assert(light and light > 0, "monster lamp did not light adjacent air")
+		advance("monster-ready-to-switch-track")
+	elseif stage == "monster-ready-to-switch-track" and first and second then
+		local kart = first:get_attach()
+		if kart and kart:get_pos().x < 1000 then
+			assert(first:get_day_night_ratio() == 1 and first:get_sky(true).type ~= "plain",
+				"daylight was not restored")
+			assert(first:get_sun().visible, "sun was not restored")
+			assert(math.abs(second:get_day_night_ratio() - 0.45) < 0.01
+				and second:get_sky(true).type == "plain", "other player's night was changed")
+			assert(second:get_attach() == second_kart and monster_count() > 0,
+				"switching tracks affected the other player")
+			advance("monster-ready-to-disconnect")
+		end
+	elseif stage == "monster-ready-to-disconnect" and not second and stage_time > 1 then
+		assert(monster_count() == 0, "monster spectators remained after the last player left")
+		minetest.log("action", "[ww_multiplayer_test] monster passed")
+		minetest.request_shutdown("Monster multiplayer test passed", false, 0)
+		stage = "passed"
+	end
+end
+
 minetest.register_globalstep(function(dt)
 	elapsed, stage_time = elapsed + dt, stage_time + dt
 	assert(elapsed < 360, "multiplayer integration test timed out at " .. stage)
 	local first = minetest.get_player_by_name("Racer1")
 	local second = minetest.get_player_by_name("Racer2")
+	if test_monster then
+		check_monster(first, second)
+		return
+	end
 	if stage == "join" and first and second and first:get_attach() and second:get_attach() then
 		first_kart, second_kart = first:get_attach(), second:get_attach()
 		first_start, second_start = first_kart:get_pos(), second_kart:get_pos()

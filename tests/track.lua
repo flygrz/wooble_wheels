@@ -36,6 +36,26 @@ return function(track, sim)
 	course("castle", 80, 5, -3, "ww_race:stone_brick")
 	course("castle", 80, 7, -3, "ww_race:castle_window")
 	course("castle", 78, 12, 0, "ww_race:clay_brick")
+	course("monster", -5, 0, -42, "ww_race:dark_road")
+	course("monster", 0, 0, -42, "ww_race:finish")
+	course("monster", 0, -1, -42, "ww_race:lava")
+	course("monster", 0, 0, 0, "ww_race:lava")
+	course("monster", 80, 0, 80, "ww_race:obsidian")
+	for _, lamp in ipairs(track.monster_lamps) do
+		course("monster", lamp.x, 3, lamp.z, "ww_race:stone_brick")
+		course("monster", lamp.x, 4, lamp.z, "ww_race:mese_lamp")
+		for dx = -1, 1 do
+			for dz = -1, 1 do
+				assert(not sim.on_road(lamp.x + dx, lamp.z + dz, sim.tracks.monster),
+					"monster lamp too close to the road")
+			end
+		end
+	end
+	for _, monster in ipairs(track.monster_spectators) do
+		assert(not sim.on_road(monster.x, monster.z, sim.tracks.monster), "monster is on the road")
+		course("monster", monster.x, 0, monster.z, "ww_race:obsidian")
+		for y = 1, 3 do course("monster", monster.x, y, monster.z, "air") end
+	end
 	for x = -52, 52 do
 		for z = -49, 49 do
 			if sim.on_road(x, z, sim.tracks.castle) then

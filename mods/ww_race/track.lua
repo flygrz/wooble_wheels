@@ -4,7 +4,7 @@ for _, name in ipairs({"road", "grass", "rail", "marker", "finish", "bridge", "r
 		"flower_rose", "flower_dandelion_yellow", "flower_geranium", "flower_viola", "flower_tulip",
 		"tree", "leaves", "jungle_tree", "jungle_leaves", "earth", "cliff", "trail", "dry_grass",
 		"sand", "desert_sand", "shrub", "cobble", "stone_brick", "clay_brick",
-		"castle_window", "castle_banner"}) do
+		"castle_window", "castle_banner", "dark_road", "obsidian", "lava", "mese_lamp"}) do
 	ids[name] = minetest.get_content_id("ww_race:" .. name)
 end
 local air = minetest.get_content_id("air")
@@ -267,18 +267,71 @@ local function castle_tile(x, y, z, def)
 	return air
 end
 
+local monster_lamps = {
+	{x = -14, z = -31}, {x = 14, z = -30}, {x = 30, z = -22},
+	{x = 25, z = 0}, {x = 31, z = 18}, {x = 18, z = 30},
+	{x = -10, z = 31}, {x = -30, z = 23}, {x = -27, z = 2},
+	{x = -33, z = -24},
+}
+
+local function monster_height(x, z)
+	local h = 2 + math.floor((math.sin(x / 12) + math.cos(z / 15) + 2) * 1.5)
+	for _, peak in ipairs({{-84, -80, 24}, {80, -78, 29}, {-80, 80, 30}, {84, 78, 25}}) do
+		local dx, dz = x - peak[1], z - peak[2]
+		h = math.max(h, math.floor(peak[3] * math.exp(-(dx * dx + dz * dz) / 650)))
+	end
+	return h
+end
+
+local function monster_scenery(x, y, z, height)
+	height = height or monster_height(x, z)
+	if y <= height then return ids.obsidian end
+	local tx, tz = math.floor((x + 8) / 16) * 16, math.floor((z + 8) / 16) * 16
+	if x == tx and z == tz and (tx + 2 * tz) % 48 ~= 0 and y <= height + 5 then
+		return ids.stone_brick
+	end
+	return air
+end
+
+local function monster_tile(x, y, z, def)
+	if y < 0 then return y == -1 and math.abs(x) <= 4 and ids.lava or ids.obsidian end
+	if y == 0 then
+		if sim.on_road(x, z, def) then
+			for i, gate in ipairs(def.gates) do
+				if x == (gate.axis == "x" and gate.value or x)
+						and z == (gate.axis == "z" and gate.value or z)
+						and math.abs((gate.other == "x" and x or z) - gate.center) <= 5 then
+					return i == #def.gates and ids.finish or ids.marker
+				end
+			end
+			return ids.dark_road
+		end
+		return sim.on_lava(x, z, def) and ids.lava or ids.obsidian
+	end
+	for _, lamp in ipairs(monster_lamps) do
+		if x == lamp.x and z == lamp.z then
+			if y <= 3 then return ids.stone_brick end
+			if y == 4 then return ids.mese_lamp end
+		end
+	end
+	return air
+end
+
 local function course_tile(x, y, z, name, column)
 	local def = sim.tracks[name]
 	local dinosaur = name == "dinosaur"
 	local castle = name == "castle"
-	local edge_x, edge_z = (dinosaur or castle) and 62 or 45,
-		castle and 57 or dinosaur and 54 or 40
+	local monster = name == "monster"
+	local edge_x, edge_z = monster and 66 or (dinosaur or castle) and 62 or 45,
+		monster and 62 or castle and 57 or dinosaur and 54 or 40
 	if math.abs(x) > edge_x or math.abs(z) > edge_z then
+		if monster then return monster_scenery(x, y, z, column) end
 		if castle then return castle_scenery(x, y, z, column) end
 		return scenery(x, y, z, name == "dinosaur", column)
 	end
 	if name == "meadow" then return tile(x, y, z) or air end
 	if castle then return castle_tile(x, y, z, def) end
+	if monster then return monster_tile(x, y, z, def) end
 	if y == 0 then
 		if sim.on_road(x, z, def) then
 			for i, gate in ipairs(def.gates) do
@@ -313,10 +366,11 @@ minetest.register_on_generated(function(minp, maxp)
 				for x = math.max(minp.x, def.offset - 112), math.min(maxp.x, def.offset + 112) do
 					local local_x = x - def.offset
 					local column
-					local dinosaur, castle = name == "dinosaur", name == "castle"
-					if math.abs(local_x) > ((dinosaur or castle) and 62 or 45)
-						or math.abs(z) > (castle and 57 or dinosaur and 54 or 40) then
-						column = castle and castle_column(local_x, z)
+					local dinosaur, castle, monster = name == "dinosaur", name == "castle", name == "monster"
+					if math.abs(local_x) > (monster and 66 or (dinosaur or castle) and 62 or 45)
+						or math.abs(z) > (monster and 62 or castle and 57 or dinosaur and 54 or 40) then
+						column = monster and monster_height(local_x, z)
+							or castle and castle_column(local_x, z)
 							or scenery_column(local_x, z, dinosaur)
 					end
 					for y = math.max(minp.y, -2), math.min(maxp.y, 36) do
@@ -348,6 +402,14 @@ local castle_animals = {
 	{name = "donkey", x = 29, z = 6, y = 0.5, size = 6, yaw = -1.6},
 	{name = "pig", x = 1, z = 26, y = 0.5, size = 10, yaw = 0},
 	{name = "donkey", x = -29, z = 6, y = 0.5, size = 6, yaw = 1.6},
+}
+
+local monster_spectators = {
+	{name = "monster_spectator", x = -17, z = -30, y = 1, size = 8, yaw = 0},
+	{name = "monster_spectator", x = 20, z = -27, y = 1, size = 9, yaw = -0.5},
+	{name = "monster_spectator", x = 24, z = 3, y = 1, size = 9, yaw = 1.5},
+	{name = "monster_spectator", x = 12, z = 27, y = 1, size = 8, yaw = 3.1},
+	{name = "monster_spectator", x = -25, z = 3, y = 1, size = 10, yaw = -1.5},
 }
 
 local function place_arrows(name)
@@ -402,5 +464,6 @@ end
 
 return {tile = tile, course_tile = course_tile, hill_height = hill_height,
 	desert_height = desert_height, surrounding_dinosaurs = surrounding_dinosaurs,
-	castle_animals = castle_animals, castle_blocked = castle_blocked, place_arrows = place_arrows}
+	castle_animals = castle_animals, castle_blocked = castle_blocked,
+	monster_lamps = monster_lamps, monster_spectators = monster_spectators, place_arrows = place_arrows}
 end

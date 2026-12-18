@@ -35,8 +35,20 @@ node("stone_brick", "Stone brick", "default_stone_brick.png")
 node("clay_brick", "Clay brick", "default_clay_brick.png")
 node("castle_window", "Castle window", "default_glass.png^[colorize:#294c6b:120")
 node("castle_banner", "Castle banner", "default_wood.png^[colorize:#a52a35:190")
+local dark_road_texture = "default_stone_brick.png^[colorize:#777399:90"
+node("dark_road", "Volcanic road", dark_road_texture)
+node("obsidian", "Volcanic rock", "default_obsidian.png")
+for name, def in pairs({
+	lava = {description = "Lava", texture = "default_lava.png", light = 12},
+	mese_lamp = {description = "Mese lamp", texture = "default_meselamp.png", light = 14},
+}) do
+	minetest.register_node("ww_race:" .. name, {
+		description = def.description, tiles = {def.texture}, light_source = def.light,
+		paramtype = "light", groups = {unbreakable = 1}, drop = "", is_ground_content = false,
+	})
+end
 for surface, texture in pairs({road = "default_stone.png", trail = "default_dirt.png",
-		cobble = "default_cobble.png"}) do
+		cobble = "default_cobble.png", dark_road = dark_road_texture}) do
 	for _, direction in ipairs({"east", "west"}) do
 		for row = 0, 2 do
 			for column = 0, 2 do
@@ -114,6 +126,17 @@ for _, animal in ipairs({
 	})
 end
 
+minetest.register_entity("ww_race:monster_spectator", {
+	initial_properties = {
+		physical = false, pointable = false, static_save = false, visual = "mesh",
+		mesh = "mobs_mese_monster.b3d", textures = {"mobs_mese_monster_green.png"},
+		visual_size = {x = 9, y = 9}, glow = 4,
+	},
+	on_activate = function(self)
+		self.object:set_animation({x = 60, y = 83}, 18, 0, true)
+	end,
+})
+
 minetest.register_entity("ww_race:kart", {
 	initial_properties = {
 		physical = false, pointable = false, static_save = false,
@@ -142,6 +165,8 @@ local drivers = {
 	cat = {mesh = "animalia_cat.b3d", texture = "animalia_cat_1.png",
 		size = 14, frame = 135},
 	knight = {mesh = "character.b3d", texture = knight_texture, size = 1, frame = 81},
+	monster = {mesh = "mobs_mese_monster.b3d", texture = "mobs_mese_monster_purple.png",
+		size = 5, frame = 60, glow = 3},
 }
 
 local function cleanup(name)
@@ -155,6 +180,9 @@ local function cleanup(name)
 		player:hud_remove(session.hud)
 		player:hud_remove(session.waypoint)
 		player:hud_remove(session.warning)
+		player:override_day_night_ratio(1)
+		player:set_sky()
+		player:set_sun()
 	end
 	players[name] = nil
 	local scenery = sceneries[session.track_name]
@@ -175,7 +203,7 @@ end
 local function apply_driver(player, driver)
 	player:set_properties({
 		visual = "mesh", mesh = driver.mesh, textures = {driver.texture},
-		visual_size = {x = driver.size, y = driver.size}, pointable = false,
+		visual_size = {x = driver.size, y = driver.size}, glow = driver.glow or 0, pointable = false,
 	})
 	local pose = {x = driver.frame, y = driver.frame}
 	player:set_animation(pose, 0, 0, false)
@@ -240,6 +268,8 @@ local function start_scenery(track_name)
 		end
 	elseif track_name == "castle" then
 		definitions = track.castle_animals
+	elseif track_name == "monster" then
+		definitions = track.monster_spectators
 	else
 		return
 	end
@@ -301,6 +331,15 @@ local function start(player, track_name)
 	local session = {kart = kart, parts = {}, track_name = track_name, lane = lane,
 		state = state, restart_down = false}
 	players[name] = session
+	if track_name == "monster" then
+		player:override_day_night_ratio(0.45)
+		player:set_sky({type = "plain", base_color = "#211d35", clouds = false})
+		player:set_sun({visible = false, sunrise_visible = false})
+	else
+		player:override_day_night_ratio(1)
+		player:set_sky()
+		player:set_sun()
+	end
 	track.place_arrows(track_name)
 	local function add_part(pos, size, texture)
 		local part = minetest.add_entity(kart:get_pos(), "ww_race:part")
@@ -364,7 +403,9 @@ local function show_drivers(player)
 		.. "model[1,4.5;3.5,2;knight_preview;character.b3d;" .. knight_texture
 		.. ";0,180;false;false;81,81;0]"
 		.. "button_exit[0.6,6.6;4.2,0.9;knight;Knight Rowan]"
-		.. "box[5.2,5.1;4.2,1.1;#4a4a4a]label[5.6,5.4;Driver 4 - Coming soon]"
+		.. "model[5.5,4.5;3.5,2;monster_preview;mobs_mese_monster.b3d;"
+		.. "mobs_mese_monster_purple.png;0,180;false;false;60,60;0]"
+		.. "button_exit[5.2,6.6;4.2,0.9;monster;Moss the Monster]"
 		.. "box[0.6,7.9;4.2,1.1;#4a4a4a]label[1,8.2;Driver 5 - Coming soon]"
 		.. "box[5.2,7.9;4.2,1.1;#4a4a4a]label[5.6,8.2;Driver 6 - Coming soon]")
 end
@@ -375,7 +416,7 @@ local function show_menu(player)
 		.. "button_exit[0.6,1.3;4.2,1.2;meadow;Flower Meadow]"
 		.. "button_exit[5.2,1.3;4.2,1.2;dinosaur;Dinosaur Valley]"
 		.. "button_exit[0.6,3;4.2,1.2;castle;Castle Circuit]"
-		.. "box[5.2,3;4.2,1.2;#4a4a4a]label[5.6,3.35;Track 4 - Coming soon]"
+		.. "button_exit[5.2,3;4.2,1.2;monster;Monster Hollow]"
 		.. "box[0.6,4.7;4.2,1.2;#4a4a4a]label[1,5.05;Track 5 - Coming soon]"
 		.. "box[5.2,4.7;4.2,1.2;#4a4a4a]label[5.6,5.05;Track 6 - Coming soon]"
 		.. "label[0.6,6.4;Choose a track to start a new three-lap race.]")
@@ -443,6 +484,7 @@ minetest.register_on_player_receive_fields(function(player, formname, fields)
 	end
 	if formname == "ww_race:drivers" then
 		local choice = fields.human and "human" or fields.cat and "cat" or fields.knight and "knight"
+			or fields.monster and "monster"
 		if choice then
 			selected_drivers[name] = choice
 			if players[name] then
@@ -467,6 +509,8 @@ minetest.register_on_player_receive_fields(function(player, formname, fields)
 		choose_track(player, "dinosaur")
 	elseif fields.castle then
 		choose_track(player, "castle")
+	elseif fields.monster then
+		choose_track(player, "monster")
 	elseif fields.quit and not players[player:get_player_name()] then
 		local name = player:get_player_name()
 		minetest.after(0.1, function()

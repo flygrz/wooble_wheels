@@ -46,7 +46,7 @@ return function(api, storage)
 
 	function audio.start(name, track)
 		audio.stop(name)
-		local session = {track = track, ambience_time = 8}
+		local session = {track = track, ambience_time = 8, ambience_count = 0}
 		active[name] = session
 		start_music(name, session)
 		effect(name, "ww_note_c", 0.45)
@@ -77,7 +77,14 @@ return function(api, storage)
 		end
 		session.ambience_time = session.ambience_time - dt
 		if session.ambience_time <= 0 then
-			if not state.finished then effect(name, "ww_ambience_" .. session.track, 0.45) end
+			if not state.finished then
+				local sound = "ww_ambience_" .. session.track
+				if session.track == "monster" and session.ambience_count % 2 == 1 then
+					sound = "ww_lava_bubble"
+				end
+				effect(name, sound, 0.45)
+				session.ambience_count = session.ambience_count + 1
+			end
 			session.ambience_time = 25
 		end
 	end

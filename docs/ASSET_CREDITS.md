@@ -12,7 +12,7 @@ The relevant original upstream notices are preserved in [licenses](licenses/).
 | `models/carts_cart.b3d` | [carts/models](https://github.com/luanti-org/minetest_game/tree/c7be7c1/mods/carts/models) | sofar and stujones11 | [CC0 1.0](licenses/CC0-1.0.txt) |
 | `textures/carts_cart.png` | [carts/textures](https://github.com/luanti-org/minetest_game/tree/c7be7c1/mods/carts/textures) | PixelBOX (Gambit) | [CC0 1.0](licenses/CC0-1.0.txt) |
 | `models/character.b3d`, `textures/character.png` | [player_api/models](https://github.com/luanti-org/minetest_game/tree/c7be7c1/mods/player_api/models) | Minetest Game player_api contributors, as listed in the [upstream notice](licenses/minetest_game_player_api.txt) | [CC BY-SA 3.0](licenses/CC-BY-SA-3.0.txt) |
-| `textures/default_grass.png`, `default_stone.png`, `default_wood.png`, `default_steel_block.png`, `default_coal_block.png`, `default_river_water.png`, `default_tree.png`, `default_leaves.png`, `default_jungletree.png`, `default_jungleleaves.png`, `default_dirt.png`, `default_desert_stone.png`, `default_dry_grass.png`, `default_sand.png`, `default_desert_sand.png`, `default_dry_shrub.png`, `default_cobble.png`, `default_stone_brick.png`, `default_clay_brick.png`, `default_glass.png` | [default/textures](https://github.com/luanti-org/minetest_game/tree/c7be7c1/mods/default/textures) | Minetest Game default contributors, as listed in the [upstream notice](licenses/minetest_game_default.txt) | [CC BY-SA 3.0](licenses/CC-BY-SA-3.0.txt) |
+| `textures/default_grass.png`, `default_stone.png`, `default_wood.png`, `default_steel_block.png`, `default_coal_block.png`, `default_river_water.png`, `default_tree.png`, `default_leaves.png`, `default_jungletree.png`, `default_jungleleaves.png`, `default_dirt.png`, `default_desert_stone.png`, `default_dry_grass.png`, `default_sand.png`, `default_desert_sand.png`, `default_dry_shrub.png`, `default_cobble.png`, `default_stone_brick.png`, `default_clay_brick.png`, `default_glass.png`, `default_obsidian.png`, `default_lava.png`, `default_meselamp.png` | [default/textures](https://github.com/luanti-org/minetest_game/tree/c7be7c1/mods/default/textures) | Minetest Game default contributors, as listed in the [upstream notice](licenses/minetest_game_default.txt) | [CC BY-SA 3.0](licenses/CC-BY-SA-3.0.txt) |
 | `textures/flowers_rose.png`, `flowers_dandelion_yellow.png`, `flowers_geranium.png`, `flowers_viola.png`, `flowers_tulip.png` | [flowers/textures](https://github.com/luanti-org/minetest_game/tree/c7be7c1/mods/flowers/textures) | RHRhino, Gambit, yyt16384 and paramat, as listed in the [upstream notice](licenses/minetest_game_flowers.txt) | [CC BY-SA 3.0](licenses/CC-BY-SA-3.0.txt) |
 | `textures/sfinv_crafting_arrow.png` | [sfinv/textures](https://github.com/luanti-org/minetest_game/tree/c7be7c1/mods/sfinv/textures) | paramat, as listed in the [upstream notice](licenses/minetest_game_sfinv.txt) | [CC BY-SA 3.0](licenses/CC-BY-SA-3.0.txt) |
 
@@ -63,6 +63,15 @@ release 2026-07-21. The armor textures are by davidthecreator, under
 over the Minetest Game character texture above, as an adaptation under
 CC BY-SA 3.0. No 3D Armor code is included.
 
+## Monster driver and spectators
+
+The unmodified files `models/mobs_mese_monster.b3d`,
+`textures/mobs_mese_monster_purple.png` and
+`textures/mobs_mese_monster_green.png` are by SirrobZeroone, from
+[Mobs Monster](https://codeberg.org/tenplus1/mobs_monster/src/commit/6661b6d74094ef993026af91658e4b4e96a8200f),
+release 2026-11-24, under [CC0](licenses/CC0-1.0.txt); see the
+[upstream notice](licenses/mobs_monster.txt). No Mobs Monster code is included.
+
 ## Audio
 
 The following sound files are unmodified apart from renaming:
@@ -72,9 +81,12 @@ The following sound files are unmodified apart from renaming:
 | `ww_music_meadow.ogg` | "A Night of Dizzy Spells" (`01.ogg`) by [Eric Skiff](https://ericskiff.com/music/), from [Resistor Anthems](https://gitlab.com/Astrobe/resistoranthems/-/tree/36601ab59c362aa746f34488f296c5e8737a3ede) by Astrobe | [CC BY 4.0](licenses/resistoranthems.txt) |
 | `ww_music_dinosaur.ogg` | "Chibi Ninja" (`03.ogg`) by Eric Skiff, same source | [CC BY 4.0](licenses/resistoranthems.txt) |
 | `ww_music_castle.ogg` | "Jumpshot" (`14.ogg`) by Eric Skiff, same source | [CC BY 4.0](licenses/resistoranthems.txt) |
+| `ww_music_monster.ogg` | "Searching" (`06.ogg`) by Eric Skiff, same source | [CC BY 4.0](licenses/resistoranthems.txt) |
 | `ww_engine.ogg` | `motorboat_engine.ogg` by APercy, from [Motorboat](https://github.com/APercy/motorboat/tree/ae3651044b2ff40892ba66ebec34830c4c1610a7), release 0.43c | [MIT](licenses/motorboat.txt) |
 | `ww_note_c.ogg`, `ww_note_e.ogg`, `ww_note_g.ogg` | `mesecons_noteblock_c2.ogg`, `mesecons_noteblock_e2.ogg`, and `mesecons_noteblock_g2.ogg` by Jordach and Mesecons authors, from [Mesecons](https://github.com/minetest-mods/mesecons/tree/aca87dbd448637d2dc80e59e909425932acd6c84), release 2026-09-09; see [upstream notice](licenses/mesecons_noteblock.txt) | [CC BY 3.0](licenses/CC-BY-3.0.txt) |
 | `ww_ambience_meadow.ogg`, `ww_ambience_dinosaur.ogg`, `ww_ambience_castle.ogg` | `animalia_bluebird.1.ogg`, `animalia_cardinal.1.ogg`, and `animalia_pig.1.ogg`, respectively, from Animalia by ElCeejo, revision linked above | [MIT](licenses/animalia.txt) |
+| `ww_ambience_monster.ogg` | `mobs_mesemonster.ogg` by Cyberpangolin, from Mobs Monster, revision linked above | [WTFPL](licenses/WTFPL.txt); see [upstream notice](licenses/mobs_monster.txt) |
+| `ww_lava_bubble.ogg` | `nether_lava_bubble.ogg` by Treer, from [Nether](https://github.com/minetest-mods/nether/tree/c34722d42678a034e3546cbd6ff9774697f5351b), release v3.6.3; see [upstream notice](licenses/nether.md) | [CC BY-SA 4.0](licenses/CC-BY-SA-4.0.txt) |
 
 Astrobe converted and resampled the music from its original recordings.
 No code from these mods is included.

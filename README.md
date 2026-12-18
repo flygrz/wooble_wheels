@@ -1,10 +1,11 @@
 # Wobble Wheels
 
-A small Luanti kart-racing prototype: three drivers, three tracks, three laps,
+A small Luanti kart-racing prototype: four drivers, four tracks, three laps,
 and no computer opponents. Flower Meadow crosses a river on two bridges;
 Dinosaur Valley winds through a desert with palms, mesas and large,
 friendly prehistoric spectators; Castle Circuit winds around a castle,
 with pigs and donkeys beside the road and a village in the countryside.
+Monster Hollow winds past glowing lava, lamps and friendly monsters at night.
 
 ## Play
 
@@ -12,8 +13,8 @@ Install Luanti 5.12 or newer. Put this repository in your Luanti user games
 directory as `wooble_wheels` (on Linux: `~/.minetest/games/wooble_wheels`),
 start Luanti, select **Wobble Wheels**, create a new world and play it in
 single-player mode. Use a new world rather than an existing game world.
-After the world loads, choose Riley, Mittens or Knight Rowan, then Flower
-Meadow, Dinosaur Valley or Castle Circuit. Three driver slots and three track
+After the world loads, choose Riley, Mittens, Knight Rowan or Moss the Monster,
+then Flower Meadow, Dinosaur Valley, Castle Circuit or Monster Hollow. Two driver slots and two track
 slots are reserved for future content.
 
 - Hold **W** to accelerate. Release to slow down.
@@ -32,13 +33,15 @@ slots are reserved for future content.
 These are Luanti's default key bindings. For arrow keys, assign **Forward**,
 **Left**, and **Right** to the corresponding arrows in Luanti's Controls
 settings; those bindings replace the WASD defaults.
-Driving on grass, desert sand or in the river slows the kart; the bridges are
+Driving on grass, desert sand, in the river or in lava slows the kart; the bridges are
 full-speed road. The outer boundary keeps the kart on the
 course; restart if you want to return to the start. Race progress and time
 are local to each player and reset on reconnect. Castle walls and towers
 block karts, while their gateways remain open. This prototype supports
 keyboard play alone or together on a local server; synchronized starts,
 rankings, computer opponents and touch are not implemented.
+Monster Hollow's lava is harmless, and its night sky and lighting apply only
+to players on that course; other players can still race in daylight.
 
 Each track has its own background music and occasional ambient sounds. The
 engine plays while moving, with cues for starts, laps, finishing and driving
@@ -100,12 +103,15 @@ To test Castle Circuit instead, set `ww_test_castle = true` on the test
 server, choose Knight Rowan and Mittens, select Castle Circuit in both
 clients, then drive Racer1 forward, press **E** to restart, switch Racer1
 to Flower Meadow and disconnect Racer2.
+For Monster Hollow, set `ww_test_monster = true`, choose Moss and Riley,
+select Monster Hollow in both clients, then switch Racer1 to Flower Meadow
+and disconnect Racer2. This also checks the independent night sky and lights.
 
 ## Credits and AI disclosure
 
 The cart, Riley, icon and scenery use Minetest Game assets; Knight Rowan uses
 3D Armor textures, Mittens and the pigs use Animalia models, the donkeys
-are from Mobs Andes (CC BY-SA 4.0). Music by Eric Skiff and sound effects from Luanti
+are from Mobs Andes (CC BY-SA 4.0), the monster model is from Mobs Monster. Music by Eric Skiff and sound effects from Luanti
 mods are credited individually in the
 [asset credits](docs/ASSET_CREDITS.md) and [licenses](LICENSE.md).
 AI assisted in planning and writing the prototype code and documentation;

@@ -74,5 +74,16 @@ return function(create_audio)
 	restarted.start("one", "castle")
 	assert(count("one", "ww_music_castle") == 1 and calls[#calls - 1].params.gain == 0.2,
 		"saved music volume was not restored")
+	restarted.start("one", "monster")
+	assert(count("one", "ww_music_monster") == 1)
+	restarted.step("one", idle, idle, 8)
+	assert(last_sound() == "ww_ambience_monster", "monster ambience missing")
+	restarted.step("one", idle, idle, 25)
+	assert(last_sound() == "ww_lava_bubble", "lava ambience missing")
+	restarted.receive("one", {save = true, music = "50", effects = "0"})
+	local muted_count = #calls
+	restarted.step("one", idle, idle, 25)
+	restarted.step("one", idle, idle, 25)
+	assert(#calls == muted_count, "muted monster ambience played")
 	restarted.stop("one")
 end
