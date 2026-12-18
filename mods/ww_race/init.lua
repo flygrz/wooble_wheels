@@ -455,6 +455,11 @@ local function start(player, track_name)
 	apply_driver(player, drivers[selected_drivers[name]])
 	player:set_attach(kart, "", {x = 0, y = -4.5, z = 0}, {x = 0, y = 0, z = 0})
 	player:set_camera({mode = "third"})
+	minetest.after(0.1, function()
+		if players[name] ~= session then return end
+		local current_player = minetest.get_player_by_name(name)
+		if current_player then current_player:set_camera({mode = "any"}) end
+	end)
 	player:set_look_vertical(0.25)
 	player:set_eye_offset({x = 0, y = 0, z = 0}, {x = 0, y = 8, z = 0})
 	player:hud_set_flags({hotbar = false, healthbar = false, breathbar = false,

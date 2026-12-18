@@ -33,6 +33,8 @@ slots are reserved for future content.
 - Hold **S** (Luanti's **Backward** key) to slow down and reverse at a limited
   speed; holding W and S together cancels the throttle.
 - Use **A/D** to steer.
+- The race starts in rear-facing third-person view. Press **C** (Luanti's
+  default camera key) to cycle camera modes, including the front-facing view.
 - Follow the yellow `NEXT` marker through the checkpoint stripes in order.
   Cross the silver finish stripe to complete each lap.
 - Follow the painted arrows. A **WRONG WAY!** warning appears if you drive
