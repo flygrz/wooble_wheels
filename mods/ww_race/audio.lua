@@ -46,7 +46,7 @@ return function(api, storage)
 
 	function audio.start(name, track)
 		audio.stop(name)
-		local session = {track = track, ambience_time = 8, ambience_count = 0}
+		local session = {track = track, ambience_time = 8, ambience_count = 0, collision_cooldown = 0}
 		active[name] = session
 		start_music(name, session)
 		effect(name, "ww_note_c", 0.45)
@@ -59,9 +59,17 @@ return function(api, storage)
 		effect(name, "ww_note_c", 0.45)
 	end
 
+	function audio.collision(name)
+		local session = active[name]
+		if not session or session.collision_cooldown > 0 then return end
+		effect(name, "ww_note_c", 0.35)
+		session.collision_cooldown = 0.5
+	end
+
 	function audio.step(name, state, previous, dt)
 		local session = active[name]
 		if not session then return end
+		session.collision_cooldown = math.max(0, session.collision_cooldown - dt)
 		local level = volume(name, "effects")
 		if state.finished or state.speed < 0.3 or level == 0 then
 			stop_handle(session, "engine")

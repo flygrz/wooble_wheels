@@ -147,6 +147,18 @@ minetest.register_entity("ww_race:kart", {
 	},
 })
 
+minetest.register_entity("ww_race:bot_driver", {
+	initial_properties = {
+		physical = false, pointable = false, static_save = false,
+		visual = "mesh", mesh = "mobs_mese_monster.b3d",
+		textures = {"mobs_mese_monster_purple.png"},
+		visual_size = {x = 5, y = 5},
+	},
+	on_activate = function(self)
+		self.object:set_animation({x = 60, y = 83}, 18, 0, true)
+	end,
+})
+
 minetest.register_entity("ww_race:part", {
 	initial_properties = {
 		physical = false, pointable = false, static_save = false,
@@ -155,9 +167,11 @@ minetest.register_entity("ww_race:part", {
 })
 
 local players = {}
+local bots = {}
 local joining = {}
 local selected_drivers = {}
 local sceneries = {}
+local kart_collision_radius = 2.5
 local knight_texture = "character.png^3d_armor_helmet_steel.png^3d_armor_chestplate_steel.png"
 	.. "^3d_armor_leggings_steel.png^3d_armor_boots_steel.png"
 local drivers = {
@@ -169,6 +183,15 @@ local drivers = {
 	monster = {mesh = "mobs_mese_monster.b3d", texture = "mobs_mese_monster_purple.png",
 		size = 5, frame = 60, glow = 3},
 }
+
+local function remove_bot(track_name)
+	local bot = bots[track_name]
+	if not bot then return end
+	if bot.driver then bot.driver:remove() end
+	for _, part in ipairs(bot.parts) do part:remove() end
+	if bot.kart then bot.kart:remove() end
+	bots[track_name] = nil
+end
 
 local function cleanup(name)
 	local session = players[name]
@@ -187,12 +210,13 @@ local function cleanup(name)
 		player:set_sun()
 	end
 	players[name] = nil
+	local in_use = false
+	for _, other in pairs(players) do
+		if other.track_name == session.track_name then in_use = true break end
+	end
+	if not in_use then remove_bot(session.track_name) end
 	local scenery = sceneries[session.track_name]
 	if scenery then
-		local in_use = false
-		for _, other in pairs(players) do
-			if other.track_name == session.track_name then in_use = true break end
-		end
 		if not in_use then
 			for _, decoration in ipairs(scenery) do
 				if decoration.object then decoration.object:remove() end
@@ -210,6 +234,35 @@ local function apply_driver(player, driver)
 	local pose = {x = driver.frame, y = driver.frame}
 	player:set_animation(pose, 0, 0, false)
 	player:set_local_animation(pose, pose, pose, pose, 0)
+end
+
+local function add_kart_parts(kart, parts, owner)
+	local function add_part(pos, size, texture)
+		local part = minetest.add_entity(kart:get_pos(), "ww_race:part")
+		if not part then
+			minetest.log("error", "[ww_race] Could not create a kart part for " .. owner)
+			return
+		end
+		part:set_properties({visual_size = size, textures = {
+			texture, texture, texture, texture, texture, texture,
+		}})
+		part:set_attach(kart, "", pos, {x = 0, y = 0, z = 0})
+		table.insert(parts, part)
+	end
+	for _, x in ipairs({-8, 8}) do
+		for _, z in ipairs({-6, 6}) do
+			add_part({x = x, y = -4, z = z}, {x = 0.36, y = 0.62, z = 0.62},
+				"default_coal_block.png")
+			add_part({x = x * 1.24, y = -4, z = z}, {x = 0.06, y = 0.25, z = 0.25},
+				"default_steel_block.png")
+		end
+	end
+	for _, z in ipairs({-10, 10}) do
+		add_part({x = 0, y = -4, z = z}, {x = 1.9, y = 0.18, z = 0.18},
+			"default_steel_block.png")
+	end
+	add_part({x = 0, y = -1, z = 7}, {x = 1.15, y = 0.22, z = 0.55},
+		"default_steel_block.png^[colorize:#e52b2b:150")
 end
 
 local function update_scenery(track_name)
@@ -314,6 +367,30 @@ local function reset(player, session)
 	player:hud_change(session.waypoint, "name", "NEXT")
 end
 
+local function movement_blocker(name, state, track_name)
+	return function(x, z)
+		if track_name == "castle" and track.castle_blocked(x, z) then return true end
+		local others = {}
+		for other_name, session in pairs(players) do
+			if other_name ~= name and session.track_name == track_name then
+				others[#others + 1] = {state = session.state, name = other_name}
+			end
+		end
+		for other_track, bot in pairs(bots) do
+			if other_track == track_name and bot.state ~= state then
+				others[#others + 1] = {state = bot.state}
+			end
+		end
+		local other = sim.kart_collision(x, z, others, kart_collision_radius)
+		if not other then return false end
+		state.collision_pending = true
+		other.state.collision_pending = true
+		if name ~= "~local_bot" then audio.collision(name) end
+		if other.name then audio.collision(other.name) end
+		return true, "kart"
+	end
+end
+
 local function start(player, track_name)
 	local name = player:get_player_name()
 	cleanup(name)
@@ -322,6 +399,7 @@ local function start(player, track_name)
 	for _, other in pairs(players) do
 		if other.track_name == track_name then occupied[other.lane] = true end
 	end
+	if bots[track_name] then occupied[bots[track_name].lane] = true end
 	local lane = 0
 	for _, candidate in ipairs({0, 3, -3}) do
 		if not occupied[candidate] then lane = candidate break end
@@ -338,6 +416,7 @@ local function start(player, track_name)
 		surface_effect_time = 0, dirt_mark_time = 0, rank = 1, racers = 1,
 		hud_flags = player:hud_get_flags()}
 	players[name] = session
+	add_kart_parts(kart, session.parts, name)
 	if track_name == "monster" then
 		player:override_day_night_ratio(0.45)
 		player:set_sky({type = "plain", base_color = "#211d35", clouds = false})
@@ -348,32 +427,6 @@ local function start(player, track_name)
 		player:set_sun()
 	end
 	track.place_arrows(track_name)
-	local function add_part(pos, size, texture)
-		local part = minetest.add_entity(kart:get_pos(), "ww_race:part")
-		if not part then
-			minetest.log("error", "[ww_race] Could not create a kart part for " .. name)
-			return
-		end
-		part:set_properties({visual_size = size, textures = {
-			texture, texture, texture, texture, texture, texture,
-		}})
-		part:set_attach(kart, "", pos, {x = 0, y = 0, z = 0})
-		table.insert(session.parts, part)
-	end
-	for _, x in ipairs({-8, 8}) do
-		for _, z in ipairs({-6, 6}) do
-			add_part({x = x, y = -4, z = z}, {x = 0.36, y = 0.62, z = 0.62},
-				"default_coal_block.png")
-			add_part({x = x * 1.24, y = -4, z = z}, {x = 0.06, y = 0.25, z = 0.25},
-				"default_steel_block.png")
-		end
-	end
-	for _, z in ipairs({-10, 10}) do
-		add_part({x = 0, y = -4, z = z}, {x = 1.9, y = 0.18, z = 0.18},
-			"default_steel_block.png")
-	end
-	add_part({x = 0, y = -1, z = 7}, {x = 1.15, y = 0.22, z = 0.55},
-		"default_steel_block.png^[colorize:#e52b2b:150")
 	apply_driver(player, drivers[selected_drivers[name]])
 	player:set_attach(kart, "", {x = 0, y = -4.5, z = 0}, {x = 0, y = 0, z = 0})
 	player:set_camera({mode = "third"})
@@ -398,6 +451,45 @@ local function start(player, track_name)
 	reset(player, session)
 	start_scenery(track_name)
 	audio.start(name, track_name)
+end
+
+local function add_bot(track_name)
+	local occupied = {}
+	for _, session in pairs(players) do
+		if session.track_name == track_name then occupied[session.lane] = true end
+	end
+	if bots[track_name] then occupied[bots[track_name].lane] = true end
+	local lane
+	for _, candidate in ipairs({0, 3, -3}) do
+		if not occupied[candidate] then lane = candidate break end
+	end
+	if lane == nil then return false, "No starting lane is available for a bot." end
+
+	local bot = sim.new_bot(track_name, lane)
+	local state = bot.state
+	local kart = minetest.add_entity(
+		{x = state.x + state.track.offset, y = 1.1, z = state.z}, "ww_race:kart")
+	if not kart then
+		minetest.log("error", "[ww_race] Could not create a bot kart on " .. track_name)
+		return false, "Could not create the local bot."
+	end
+	local parts = {}
+	add_kart_parts(kart, parts, "local bot")
+	kart:set_properties({textures = {"carts_cart.png^[colorize:#3678d4:140"}})
+	kart:set_yaw(state.yaw)
+	local driver = minetest.add_entity(kart:get_pos(), "ww_race:bot_driver")
+	if not driver then
+		for _, part in ipairs(parts) do part:remove() end
+		kart:remove()
+		minetest.log("error", "[ww_race] Could not create the local bot driver on " .. track_name)
+		return false, "Could not create the local bot driver."
+	end
+	driver:set_attach(kart, "", {x = 0, y = -4.5, z = 0}, {x = 0, y = 0, z = 0})
+	bot.name, bot.track_name, bot.lane = "Local bot", track_name, lane
+	bot.kart, bot.parts, bot.driver = kart, parts, driver
+	bot.rank, bot.racers = 1, 1
+	bots[track_name] = bot
+	return true, "Local bot joined this track. Type /bot again to remove it."
 end
 
 local function show_drivers(player)
@@ -550,6 +642,20 @@ minetest.register_chatcommand("drivers", {
 	end,
 })
 
+minetest.register_chatcommand("bot", {
+	description = "Toggle a local bot on your current track",
+	func = function(name)
+		local session = players[name]
+		if not session then return false, "Start a race before adding a bot." end
+		local bot = bots[session.track_name]
+		if bot then
+			remove_bot(session.track_name)
+			return true, "Local bot removed."
+		end
+		return add_bot(session.track_name)
+	end,
+})
+
 minetest.register_chatcommand("audio", {
 	description = "Adjust music and sound effects",
 	func = function(name)
@@ -617,13 +723,18 @@ local function update_race_ranks()
 	local races = {}
 	for name, session in pairs(players) do
 		local entries = races[session.track_name] or {}
-		entries[#entries + 1] = {name = name, state = session.state}
+		entries[#entries + 1] = {name = name, state = session.state, session = session}
 		races[session.track_name] = entries
+	end
+	for track_name, bot in pairs(bots) do
+		local entries = races[track_name] or {}
+		entries[#entries + 1] = {name = "~local_bot", state = bot.state, session = bot}
+		races[track_name] = entries
 	end
 	for _, entries in pairs(races) do
 		local ranked = sim.rank(entries)
 		for rank, entry in ipairs(ranked) do
-			local session = players[entry.name]
+			local session = entry.session
 			session.rank, session.racers = rank, #ranked
 		end
 	end
@@ -642,7 +753,7 @@ minetest.register_globalstep(function(dt)
 			local was_wrong_way = session.state.wrong_way
 			local previous_surface = session.surface
 			sim.step(session.state, controls, dt,
-				session.track_name == "castle" and track.castle_blocked or nil)
+				movement_blocker(name, session.state, session.track_name))
 			local state = session.state
 			local surface = sim.surface_at(state.x, state.z, state.track)
 			state.surface = surface
@@ -667,6 +778,17 @@ minetest.register_globalstep(function(dt)
 			end
 		end
 	end
+	for track_name, bot in pairs(bots) do
+		sim.step_bot(bot, dt, movement_blocker("~local_bot", bot.state, track_name))
+		bot.kart:set_pos({
+			x = bot.state.x + bot.state.track.offset, y = 1.1, z = bot.state.z,
+		})
+		bot.kart:set_yaw(bot.state.yaw)
+	end
+	local racer_states = {}
+	for _, session in pairs(players) do racer_states[#racer_states + 1] = session.state end
+	for _, bot in pairs(bots) do racer_states[#racer_states + 1] = bot.state end
+	sim.slow_collisions(racer_states, dt)
 	update_race_ranks()
 	for name, session in pairs(players) do
 		local player = minetest.get_player_by_name(name)

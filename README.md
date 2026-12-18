@@ -27,6 +27,9 @@ slots are reserved for future content.
 - Press **V** (the default **Toggle minimap** key) to show or hide the minimap.
 - Type **/tracks** in chat to choose a different course.
 - Type **/drivers** in chat to change your driver without restarting.
+- Type **/bot** during a race to add or remove a local bot on that track. It
+  drives a blue kart with a monster driver, varies its line at corners, and
+  changes pace through the race.
 - Type **/audio** to set music and effects/ambience volumes independently.
   Settings are saved per player; select 0 to mute either.
 - **Escape** opens Luanti's pause menu in single-player.
@@ -42,8 +45,8 @@ The bridges are full-speed road. The outer boundary keeps the kart on the
 course; restart if you want to return to the start. Race progress and time
 are local to each player and reset on reconnect. Castle walls and towers
 block karts, while their gateways remain open. This prototype supports
-keyboard play alone or together on a local server; synchronized starts,
-computer opponents and touch are not implemented.
+keyboard play alone or together on a local server. One local bot can race on
+each track; synchronized starts and touch are not implemented.
 Monster Hollow's lava is harmless, and its night sky and lighting apply only
 to players on that course; other players can still race in daylight.
 
@@ -72,9 +75,10 @@ luanti --go --address 127.0.0.1 --port 31001 --name Racer1 --config "$HOME/.mine
 luanti --go --address 127.0.0.1 --port 31001 --name Racer2 --config "$HOME/.minetest/wobble-clients/player2.conf"
 ```
 
-Both players choose the same track to see each other. The HUD ranks racers
-who are on the same track; starts, laps, restarts and timers remain
-independent, and karts do not collide. Only the focused
+Both players choose the same track to see each other. The HUD ranks human
+racers and the optional bot on the same track; starts, laps, restarts and
+timers remain independent. Karts block one another, slow down briefly on
+contact, and play a short cue. Only the focused
 window receives keyboard input; arrange the windows and input devices
 accordingly. Stop the server with Ctrl+C when finished.
 

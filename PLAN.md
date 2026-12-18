@@ -301,16 +301,27 @@ remains outstanding.
 
 ### M2 — Race system and HUD
 
-- Add start countdown, finish order, pause, driver selection, and track
-  selection.
+- Add start countdown, finish order, and pause; driver selection and track
+  selection are implemented.
 - Add optional minimap (implemented; toggle with Luanti's minimap key) and a
   prototype rear-view mirror.
-- Add local bots or recorded trajectories for visual race validation.
+- Add local bots or recorded trajectories for visual race validation (a local
+  bot is available with `/bot`).
 - Add configurable music/effects audio buses.
 - Add oil, dirt, splash, and wobble feedback.
 
 **Exit criterion:** all race state remains correct after pauses, resets,
 out-of-bounds recovery, collisions, and abandoned races.
+
+**Status check:** driver/track selection, audio buses, the minimap, dirt and
+splash effects, and live same-track ranking/finish order are implemented.
+`/bot` adds or removes one local bot per track; it varies its racing line and
+pace and completes three laps on each current track in deterministic tests.
+Racers block one another, slow briefly on contact, and play a short audio cue.
+Start countdown, a dedicated pause flow, rear-view mirror, oil effects, and
+collision wobble are still missing. Recovery, abandoned-race, and pause-state
+behavior still need testing; the existing Escape pause only pauses a
+single-player Luanti client.
 
 ### M3 — Complete content
 

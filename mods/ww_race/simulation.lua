@@ -239,6 +239,85 @@ function sim.rank(entries)
 	return ranked
 end
 
+function sim.new_bot(track_name, lane)
+	local state = sim.new(track_name)
+	state.z = state.z + (lane or 0)
+	local route = state.track.curve or state.track.direction_path
+	local forward_x, forward_z = -math.sin(state.yaw), math.cos(state.yaw)
+	local target, nearest = 1, math.huge
+	for index, point in ipairs(route) do
+		local dx, dz = point.x - state.x, point.z - state.z
+		local distance = dx * dx + dz * dz
+		if dx * forward_x + dz * forward_z >= 0 and distance < nearest then
+			target, nearest = index, distance
+		end
+	end
+	return {
+		state = state, target = target, pace_offset = (state.track.offset % 7) * 0.7,
+	}
+end
+
+local bot_corner_styles = {
+	{line = -1.6, radius = 3.5, speed = 6.2, steering = 0.9},
+	{line = 1.4, radius = 7, speed = 8.8, steering = 1.15},
+	{line = 0, radius = 5, speed = 7.3, steering = 1},
+}
+
+local function route_target(route, index, offset)
+	local point = route[index]
+	local previous = route[(index - 2) % #route + 1]
+	local next_point = route[index % #route + 1]
+	local dx, dz = next_point.x - previous.x, next_point.z - previous.z
+	local length = math.sqrt(dx * dx + dz * dz)
+	if length == 0 then return point end
+	return {x = point.x - dz / length * offset, z = point.z + dx / length * offset}
+end
+
+function sim.step_bot(bot, dt, is_blocked)
+	local state = bot.state
+	if state.finished then return end
+	local route = state.track.curve or state.track.direction_path
+	local style_index = (state.gate - 1) % #bot_corner_styles + 1
+	local style = bot_corner_styles[style_index]
+	for _ = 1, #route do
+		local point = route_target(route, bot.target, style.line)
+		local dx, dz = point.x - state.x, point.z - state.z
+		if dx * dx + dz * dz >= style.radius * style.radius then break end
+		bot.target = bot.target % #route + 1
+	end
+	local point = route_target(route, bot.target, style.line)
+	local dx, dz = point.x - state.x, point.z - state.z
+	local desired = math.atan2(-dx, dz)
+	local difference = (desired - state.yaw + math.pi) % (2 * math.pi) - math.pi
+	local pace = 7 + 1.8 * (0.5 + 0.5 * math.sin(state.elapsed * 0.23 + bot.pace_offset))
+	bot.style_index = style_index
+	bot.speed_limit = math.min(style.speed, pace)
+	sim.step(state, {
+		up = true,
+		left = difference > 0.04,
+		right = difference < -0.04,
+		speed_limit = bot.speed_limit,
+		steering_scale = style.steering,
+	}, dt, is_blocked)
+end
+
+function sim.kart_collision(x, z, others, radius)
+	for _, other in ipairs(others) do
+		local state = other.state
+		local dx, dz = x - state.x, z - state.z
+		if dx * dx + dz * dz < radius * radius then return other end
+	end
+end
+
+function sim.slow_collisions(states, dt)
+	for _, state in ipairs(states) do
+		if state.collision_pending then
+			state.speed = math.max(0, state.speed - 12 * dt)
+			state.collision_pending = nil
+		end
+	end
+end
+
 function sim.step(state, controls, dt, is_blocked)
 	if state.finished then return end
 	state.elapsed = state.elapsed + dt
@@ -250,6 +329,7 @@ function sim.step(state, controls, dt, is_blocked)
 		local limit = sim.on_road(state.x, state.z, state.track) and 9
 			or ((sim.on_water(state.x, state.z, state.track)
 				or sim.on_lava(state.x, state.z, state.track)) and 3 or 4)
+		if controls.speed_limit then limit = math.min(limit, controls.speed_limit) end
 		local target = controls.up and limit or 0
 		local rate = target > state.speed and 5 or 7
 		if state.speed < target then
@@ -259,15 +339,27 @@ function sim.step(state, controls, dt, is_blocked)
 		end
 		local steer = (controls.left and 1 or 0) - (controls.right and 1 or 0)
 		state.yaw = state.yaw + steer * 1.65 * math.min(state.speed / 3, 1) * step
+			* (controls.steering_scale or 1)
 		local old = {x = state.x, z = state.z}
 		local next_x = math.max(-state.track.outer_x, math.min(state.track.outer_x,
 			state.x - math.sin(state.yaw) * state.speed * step))
 		local next_z = math.max(-state.track.outer_z, math.min(state.track.outer_z,
 			state.z + math.cos(state.yaw) * state.speed * step))
+		local kart_collision = false
 		if is_blocked then
-			if not is_blocked(next_x, state.z) then state.x = next_x end
-			if not is_blocked(state.x, next_z) then state.z = next_z end
-			if state.x == old.x and state.z == old.z then state.speed = 0 end
+			local blocked_x, reason_x = is_blocked(next_x, state.z)
+			if not blocked_x then
+				state.x = next_x
+			else
+				kart_collision = reason_x == "kart"
+			end
+			local blocked_z, reason_z = is_blocked(state.x, next_z)
+			if not blocked_z then
+				state.z = next_z
+			elseif reason_z == "kart" then
+				kart_collision = true
+			end
+			if state.x == old.x and state.z == old.z and not kart_collision then state.speed = 0 end
 		else
 			state.x, state.z = next_x, next_z
 		end

@@ -64,12 +64,48 @@ return function(sim, track)
 	assert(ranking[1].name == "finished-first" and ranking[2].name == "finished-later"
 		and ranking[3].name == "checkpoint" and ranking[4].name == "ahead"
 		and ranking[5].name == "behind", "race ranking order failed")
+	for _, name in ipairs({"meadow", "dinosaur", "castle", "monster"}) do
+		local bot = sim.new_bot(name)
+		local styles, minimum_speed, maximum_speed = {}, math.huge, 0
+		for _ = 1, 16000 do
+			sim.step_bot(bot, 0.05, name == "castle" and track.castle_blocked or nil)
+			styles[bot.style_index] = true
+			if bot.state.speed > 0 then
+				minimum_speed = math.min(minimum_speed, bot.state.speed)
+				maximum_speed = math.max(maximum_speed, bot.state.speed)
+			end
+			if bot.state.finished then break end
+		end
+		assert(bot.state.finished and bot.state.lap == 3,
+			name .. " local bot could not complete three laps")
+		local style_count = 0
+		for _ in pairs(styles) do style_count = style_count + 1 end
+		assert(style_count >= 2 and maximum_speed - minimum_speed > 1.5,
+			name .. " bot did not vary its cornering and speed")
+	end
 	s.x, s.z, s.yaw, s.speed = 35, -22, -math.pi / 2, 9
 	sim.step(s, {up = true}, 0.25)
 	assert(s.x <= 35, "kart escaped the track")
 	local time = s.elapsed
 	sim.step(s, {}, 1)
 	assert(s.elapsed == time + 1, "elapsed time lost during a server stall")
+	local obstacle = sim.new()
+	obstacle.x, obstacle.z = 0, -22
+	local driver = sim.new()
+	driver.x, driver.z, driver.yaw, driver.speed = -3, -22, -math.pi / 2, 9
+	local function kart_blocked(x, z)
+		local other = sim.kart_collision(x, z, {{state = obstacle}}, 2.5)
+		return other ~= nil, other and "kart"
+	end
+	sim.step(driver, {up = true}, 0.25, kart_blocked)
+	assert(driver.x < -2.4 and not sim.kart_collision(driver.x, driver.z,
+		{{state = obstacle}}, 2.5), "kart passed through another racer")
+	driver.speed, obstacle.speed = 9, 8
+	driver.collision_pending, obstacle.collision_pending = true, true
+	sim.slow_collisions({driver, obstacle}, 0.05)
+	assert(driver.speed < 9 and obstacle.speed < 8
+		and not driver.collision_pending and not obstacle.collision_pending,
+		"contact did not slow both racers")
 
 	-- Drive a complete race using the same acceleration and steering inputs.
 	local function drive(name, route, lane)
