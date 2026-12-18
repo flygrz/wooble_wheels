@@ -419,25 +419,34 @@ local function place_arrows(name)
 		local function load()
 			attempts = attempts + 1
 			local minp = {x = def.offset + arrow.x - 1, y = 0, z = arrow.z - 1}
-			local maxp = {x = def.offset + arrow.x + 1, y = 0, z = arrow.z + 1}
+			local maxp = {x = def.offset + arrow.x + 1, y = 1, z = arrow.z + 1}
 			minetest.emerge_area(minp, maxp, function(_, _, remaining)
 				if remaining ~= 0 then return end
 				minetest.after(0, function()
 					local cells, unloaded, changed = {}, false, false
+					local surface = "ww_race:" .. arrow.surface
+					local marker_name = "ww_race:direction_arrow_" .. arrow.direction
+					local marker_pos = {x = def.offset + arrow.x, y = 1, z = arrow.z}
 					for dz = -1, 1 do
 						for dx = -1, 1 do
 							local pos = {x = def.offset + arrow.x + dx, y = 0, z = arrow.z + dz}
 							local node = minetest.get_node_or_nil(pos)
-							local target = ("ww_race:arrow_%s_%s_%d_%d")
+							local legacy = ("ww_race:arrow_%s_%s_%d_%d")
 								:format(arrow.surface, arrow.direction, dx + 1, 1 - dz)
 							if not node or node.name == "ignore" then
 								unloaded = true
-							elseif node.name ~= "ww_race:" .. arrow.surface and node.name ~= target then
+							elseif node.name ~= surface and node.name ~= legacy then
 								changed = true
 							else
-								cells[#cells + 1] = {pos = pos, name = target, current = node.name}
+								cells[#cells + 1] = {pos = pos, current = node.name}
 							end
 						end
+					end
+					local marker = minetest.get_node_or_nil(marker_pos)
+					if not marker or marker.name == "ignore" then
+						unloaded = true
+					elseif marker.name ~= "air" and marker.name ~= marker_name then
+						changed = true
 					end
 					if unloaded then
 						if attempts < 5 then
@@ -447,12 +456,15 @@ local function place_arrows(name)
 						end
 					elseif changed then
 						minetest.log("warning", "[ww_race] Skipped direction marking on " .. name
-							.. " because the road was changed")
+							.. " because the road or space above it was changed")
 					else
 						for _, cell in ipairs(cells) do
-							if cell.current ~= cell.name then
-								minetest.swap_node(cell.pos, {name = cell.name})
+							if cell.current ~= surface then
+								minetest.swap_node(cell.pos, {name = surface})
 							end
+						end
+						if marker.name ~= marker_name then
+							minetest.swap_node(marker_pos, {name = marker_name})
 						end
 					end
 				end)

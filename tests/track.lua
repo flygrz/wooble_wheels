@@ -3,6 +3,11 @@ return function(track, sim)
 		assert(minetest.get_name_from_content_id(track.tile(x, y, z)) == name,
 			("unexpected track node at %d,%d,%d"):format(x, y, z))
 	end
+	local east_arrow = minetest.registered_nodes["ww_race:direction_arrow_east"].tiles[1].name
+	local west_arrow = minetest.registered_nodes["ww_race:direction_arrow_west"].tiles[1].name
+	assert(east_arrow == "ww_direction_arrow.png^[transformFX"
+		and west_arrow == "ww_direction_arrow.png",
+		"direction arrow textures do not match their track direction")
 	for _, z in ipairs({-22, 22}) do
 		expect(3, 0, z, "ww_race:bridge")
 		expect(3, -1, z, "ww_race:river")
@@ -70,6 +75,7 @@ return function(track, sim)
 			for dz = -1, 1 do
 				for dx = -1, 1 do
 					course(name, arrow.x + dx, 0, arrow.z + dz, "ww_race:" .. arrow.surface)
+					course(name, arrow.x + dx, 1, arrow.z + dz, "air")
 				end
 			end
 		end
@@ -82,15 +88,17 @@ return function(track, sim)
 	for _, arrow in ipairs(def.arrows) do
 		for dz = -1, 1 do
 			for dx = -1, 1 do
-				nodes[key({x = def.offset + arrow.x + dx, y = 0, z = arrow.z + dz})] = "ww_race:road"
+				nodes[key({x = def.offset + arrow.x + dx, y = 0, z = arrow.z + dz})] =
+					("ww_race:arrow_road_%s_%d_%d"):format(arrow.direction, dx + 1, 1 - dz)
 			end
 		end
+		nodes[key({x = def.offset + arrow.x, y = 1, z = arrow.z})] = "air"
 	end
 	local changed = {x = def.offset + def.arrows[2].x, y = 0, z = def.arrows[2].z}
 	nodes[key(changed)] = "ww_race:bridge"
 	minetest.emerge_area = function(_, _, callback) callback(nil, nil, 0) end
 	minetest.after = function(_, callback) callback() end
-	minetest.get_node_or_nil = function(pos) return {name = nodes[key(pos)]} end
+	minetest.get_node_or_nil = function(pos) return {name = nodes[key(pos)] or "air"} end
 	minetest.swap_node = function(pos, node) nodes[key(pos)] = node.name end
 	track.place_arrows("meadow")
 	track.place_arrows("meadow")
@@ -98,13 +106,18 @@ return function(track, sim)
 		for dx = -1, 1 do
 			local first, second = def.arrows[1], def.arrows[2]
 			assert(nodes[key({x = def.offset + first.x + dx, y = 0, z = first.z + dz})]
-				== ("ww_race:arrow_road_east_%d_%d"):format(dx + 1, 1 - dz),
-				"existing road was not painted correctly")
-			local expected = dx == 0 and dz == 0 and "ww_race:bridge" or "ww_race:road"
+				== "ww_race:road", "legacy arrow tiles were not restored to road")
+			local expected = dx == 0 and dz == 0 and "ww_race:bridge"
+				or ("ww_race:arrow_road_west_%d_%d"):format(dx + 1, 1 - dz)
 			assert(nodes[key({x = def.offset + second.x + dx, y = 0, z = second.z + dz})] == expected,
-				"modified road was overwritten or partially painted")
+				"modified road or skipped legacy marking was overwritten")
 		end
 	end
+	local first, second = def.arrows[1], def.arrows[2]
+	assert(nodes[key({x = def.offset + first.x, y = 1, z = first.z})]
+		== "ww_race:direction_arrow_east", "direction arrow decal was not placed")
+	assert(nodes[key({x = def.offset + second.x, y = 1, z = second.z})] == "air",
+		"direction arrow decal overwrote a changed road")
 	local mark = {x = 4, y = 0, z = 12}
 	nodes[key(mark)] = "ww_race:grass"
 	assert(track.mark_grass_as_dirt(mark) and nodes[key(mark)] == "ww_race:dirt",

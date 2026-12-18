@@ -1,7 +1,7 @@
 # Licenses
 
-Original Wobble Wheels code and documentation are available under the MIT
-License below. Third-party media is separately licensed; see
+Original Wobble Wheels code, documentation and media are available under the
+MIT License below. Third-party media is separately licensed; see
 [asset credits](docs/ASSET_CREDITS.md) for attribution and exact files.
 
 ## MIT License

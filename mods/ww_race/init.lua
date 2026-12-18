@@ -50,20 +50,30 @@ for name, def in pairs({
 end
 for surface, texture in pairs({road = "default_stone.png", trail = "default_dirt.png",
 		cobble = "default_cobble.png", dark_road = dark_road_texture}) do
+	-- Keep saved 3x3 markers readable until place_arrows migrates them to decals.
 	for _, direction in ipairs({"east", "west"}) do
 		for row = 0, 2 do
 			for column = 0, 2 do
-				local arrow = "sfinv_crafting_arrow.png^[resize:96x96^[colorize:#ffffff:255"
-				if direction == "west" then arrow = arrow .. "^[transformFX" end
-				arrow = arrow .. "^[sheet:3x3:" .. column .. "," .. row
 				minetest.register_node(("ww_race:arrow_%s_%s_%d_%d"):format(surface, direction, column, row), {
-					description = "Track direction marking",
-					tiles = {texture .. "^(" .. arrow .. ")", texture},
+					description = "Legacy track direction marking",
+					tiles = {texture},
 					groups = {unbreakable = 1}, drop = "", is_ground_content = false,
 				})
 			end
 		end
 	end
+end
+for _, direction in ipairs({"east", "west"}) do
+	local arrow = "ww_direction_arrow.png"
+	if direction == "east" then arrow = arrow .. "^[transformFX" end
+	minetest.register_node("ww_race:direction_arrow_" .. direction, {
+		description = "Track direction marking",
+		drawtype = "mesh", mesh = "ww_direction_arrow.obj",
+		tiles = {{name = arrow, backface_culling = false}},
+		use_texture_alpha = "blend", paramtype = "light", sunlight_propagates = true,
+		walkable = false, pointable = false, diggable = false, buildable_to = true,
+		groups = {unbreakable = 1}, drop = "", is_ground_content = false,
+	})
 end
 node("dry_grass", "Dry grass", "default_dry_grass.png")
 node("sand", "Sand", "default_sand.png")
