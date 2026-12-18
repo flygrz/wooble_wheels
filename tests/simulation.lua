@@ -27,6 +27,32 @@ return function(sim, track)
 		"restart did not reset the race")
 	for _ = 1, 40 do sim.step(s, {up = true}, 0.05) end
 	assert(s.speed > 0 and s.speed <= 9 and s.x > -5, "road acceleration failed")
+	local reverse = sim.new()
+	local reverse_start_x = reverse.x
+	for _ = 1, 15 do sim.step(reverse, {down = true}, 0.05) end
+	assert(reverse.speed < 0 and reverse.speed >= -3.001 and reverse.x < reverse_start_x,
+		"backward input did not reverse the kart")
+	local reverse_coast = sim.new()
+	reverse_coast.speed = -3
+	sim.step(reverse_coast, {}, 0.05)
+	assert(reverse_coast.speed > -3 and reverse_coast.speed < 0,
+		"releasing backward input did not slow the reversing kart")
+	local opposing_inputs = sim.new()
+	sim.step(opposing_inputs, {up = true, down = true}, 0.1)
+	assert(opposing_inputs.speed == 0, "forward and backward inputs did not cancel")
+	local shifting = sim.new()
+	for _ = 1, 20 do sim.step(shifting, {up = true}, 0.05) end
+	local forward_speed = shifting.speed
+	sim.step(shifting, {down = true}, 0.05)
+	assert(shifting.speed > 0 and shifting.speed < forward_speed,
+		"backward input did not slow forward motion before reversing")
+	for _ = 1, 20 do sim.step(shifting, {down = true}, 0.05) end
+	assert(shifting.speed < 0, "backward input did not shift from forward into reverse")
+	local reverse_collision = sim.new()
+	reverse_collision.speed, reverse_collision.collision_pending = -3, true
+	sim.slow_collisions({reverse_collision}, 0.1)
+	assert(reverse_collision.speed < 0 and reverse_collision.speed > -3,
+		"collision did not slow a reversing kart")
 	local yaw = s.yaw
 	sim.step(s, {up = true, left = true}, 0.1)
 	assert(s.yaw > yaw, "left steering failed")

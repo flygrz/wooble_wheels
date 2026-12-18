@@ -59,9 +59,9 @@ creating all six tracks or importing a large amount of art.
 
 ### Core experience
 
-- Simple, readable controls: steer left/right and accelerate, with no brake
-  or shooting mechanics.
-- Keyboard support for WASD and arrows.
+- Simple, readable controls: steer left/right, accelerate, and reverse, with no
+  separate brake or shooting mechanics.
+- Keyboard support for WASD and arrows, including a slow reverse gear.
 - Gamepad support through Luanti 5.17 or newer input mapping, including one
   real-device-validated model for the keyboard-plus-gamepad setup.
 - Touch controls sized for small screens, with optional left/right steering

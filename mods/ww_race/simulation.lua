@@ -312,7 +312,8 @@ end
 function sim.slow_collisions(states, dt)
 	for _, state in ipairs(states) do
 		if state.collision_pending then
-			state.speed = math.max(0, state.speed - 12 * dt)
+			local direction = state.speed < 0 and -1 or 1
+			state.speed = direction * math.max(0, math.abs(state.speed) - 12 * dt)
 			state.collision_pending = nil
 		end
 	end
@@ -330,8 +331,15 @@ function sim.step(state, controls, dt, is_blocked)
 			or ((sim.on_water(state.x, state.z, state.track)
 				or sim.on_lava(state.x, state.z, state.track)) and 3 or 4)
 		if controls.speed_limit then limit = math.min(limit, controls.speed_limit) end
-		local target = controls.up and limit or 0
-		local rate = target > state.speed and 5 or 7
+		local target = 0
+		if controls.up and not controls.down then
+			target = limit
+		elseif controls.down and not controls.up then
+			target = -math.min(limit, 3)
+		end
+		local accelerating = target * state.speed >= 0
+			and math.abs(target) > math.abs(state.speed)
+		local rate = accelerating and 5 or 7
 		if state.speed < target then
 			state.speed = math.min(target, state.speed + rate * step)
 		else

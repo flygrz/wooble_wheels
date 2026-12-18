@@ -30,6 +30,8 @@ then Flower Meadow, Dinosaur Valley, Castle Circuit or Monster Hollow. Two drive
 slots are reserved for future content.
 
 - Hold **W** to accelerate. Release to slow down.
+- Hold **S** (Luanti's **Backward** key) to slow down and reverse at a limited
+  speed; holding W and S together cancels the throttle.
 - Use **A/D** to steer.
 - Follow the yellow `NEXT` marker through the checkpoint stripes in order.
   Cross the silver finish stripe to complete each lap.
@@ -47,8 +49,9 @@ slots are reserved for future content.
 - **Escape** opens Luanti's pause menu in single-player.
 
 These are Luanti's default key bindings. For arrow keys or a controller, map
-the desired inputs to **Forward**, **Left**, and **Right** in Luanti's Controls
-settings. Controller bindings depend on the device and platform.
+the desired inputs to **Forward**, **Backward**, **Left**, and **Right** in
+Luanti's Controls settings. Controller bindings depend on the device and
+platform.
 Luanti 5.17 adds built-in gamepad controls for gameplay, but gamepads cannot
 navigate menus; use a keyboard for menus.
 Driving on grass, desert sand, in the river or in lava slows the kart. Grass
