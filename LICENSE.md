@@ -4,6 +4,14 @@ Original Wobble Wheels code, documentation and media are available under the
 MIT License below. Third-party media is separately licensed; see
 [asset credits](docs/ASSET_CREDITS.md) for attribution and exact files.
 
+## AI contribution
+
+AI tools were used to plan and generate portions of the game's code and
+documentation. This AI-generated content is distributed under the MIT License
+below. No AI image or model generator was used; the menu icon is a composite
+adaptation of third-party textures credited in
+[asset credits](docs/ASSET_CREDITS.md).
+
 ## MIT License
 
 Copyright (c) 2026 Wobble Wheels contributors
