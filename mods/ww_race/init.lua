@@ -100,20 +100,17 @@ end
 local track = dofile(path .. "/track.lua")(sim)
 
 for _, dinosaur in ipairs({
-	{name = "triceratops", texture = "female", size = 23},
-	{name = "stegosaurus", texture = "male", size = 19},
-	{name = "brachiosaurus", texture = "female", size = 40},
+	{name = "triceratops", size = 34},
+	{name = "trex", size = 30},
+	{name = "brontosaurus", size = 40},
 }) do
 	minetest.register_entity("ww_race:" .. dinosaur.name, {
 		initial_properties = {
 			physical = false, pointable = false, static_save = false, visual = "mesh",
-			mesh = "ww_placeholder_" .. dinosaur.name .. ".b3d",
-			textures = {"ww_placeholder_" .. dinosaur.name .. "_" .. dinosaur.texture .. ".png"},
+			mesh = "ww_" .. dinosaur.name .. ".obj",
+			textures = {"ww_" .. dinosaur.name .. ".png"},
 			visual_size = {x = dinosaur.size, y = dinosaur.size},
 		},
-		on_activate = function(self)
-			self.object:set_animation({x = 1, y = 59}, 15, 0, true)
-		end,
 	})
 end
 
@@ -338,9 +335,9 @@ local function start_scenery(track_name)
 	local definitions
 	if track_name == "dinosaur" then
 		definitions = {
-			{name = "triceratops", x = -14, z = 1, y = 2.2, size = 34, yaw = 0.6},
-			{name = "stegosaurus", x = 15, z = 4, y = 2.2, size = 30, yaw = -0.5},
-			{name = "brachiosaurus", x = 0, z = 0, y = 4.45, size = 40, yaw = 1},
+			{name = "triceratops", x = -14, z = 1, y = 0.5, size = 34, yaw = 0.6},
+			{name = "trex", x = 15, z = 4, y = 0.5, size = 30, yaw = -0.5},
+			{name = "brontosaurus", x = 0, z = 0, y = 0.5, size = 40, yaw = 1},
 		}
 		for _, dinosaur in ipairs(track.surrounding_dinosaurs) do
 			table.insert(definitions, dinosaur)

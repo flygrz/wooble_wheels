@@ -25,8 +25,8 @@ end
 
 local function dinosaur_count()
 	return scenery_count({x = 1536, y = 5, z = 0}, {
-		["ww_race:triceratops"] = true, ["ww_race:stegosaurus"] = true,
-		["ww_race:brachiosaurus"] = true,
+		["ww_race:triceratops"] = true, ["ww_race:trex"] = true,
+		["ww_race:brontosaurus"] = true,
 	})
 end
 

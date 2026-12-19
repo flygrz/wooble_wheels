@@ -2,11 +2,10 @@
 
 A small Luanti kart-racing prototype: four drivers, four tracks, three laps,
 and an optional local computer opponent. Flower Meadow crosses a river on two
-bridges; Dinosaur Valley winds through a desert with palms and mesas.
-Its dinosaur spectators are temporarily invisible placeholders. Castle Circuit
-winds around a castle, with pigs and donkeys beside the road and a village in
-the countryside. Monster Hollow winds past glowing lava, lamps and friendly
-monsters at night.
+bridges; Dinosaur Valley winds through a desert with palms, mesas and large
+dinosaur spectators. Castle Circuit winds around a castle, with pigs and
+donkeys beside the road and a village in the countryside. Monster Hollow winds
+past glowing lava, lamps and friendly monsters at night.
 
 ## Play
 
@@ -164,8 +163,9 @@ sky and lights.
 
 The cart, Riley, icon and scenery use Minetest Game assets; Knight Rowan uses
 3D Armor textures, Mittens and the pigs use Animalia models, the donkeys
-are from Mobs Andes (CC BY-SA 4.0), the monster model is from Mobs Monster. Music by Eric Skiff and sound effects from Luanti
-mods are credited individually in the
+are from Mobs Andes (CC BY-SA 4.0), and the monster model is from Mobs Monster.
+The dinosaur models are by WeaponGuy and Quaternius (CC0). Music by Eric Skiff
+and sound effects from Luanti mods are credited individually in the
 [asset credits](docs/ASSET_CREDITS.md) and [licenses](LICENSE.md).
 AI assisted in planning and writing the prototype code and documentation;
 a human maintainer should review and test these contributions before release.

@@ -150,15 +150,35 @@ return function(track, sim)
 	assert(not sim.on_water(0, 0, sim.tracks.dinosaur), "dinosaur grass treated as river")
 	local dinosaurs = track.surrounding_dinosaurs
 	assert(#dinosaurs >= 4, "surrounding dinosaurs missing")
+	local dinosaur_species = {}
 	for _, dinosaur in ipairs(dinosaurs) do
+		dinosaur_species[dinosaur.name] = true
 		assert(math.abs(dinosaur.x) > sim.tracks.dinosaur.outer_x
 			or math.abs(dinosaur.z) > sim.tracks.dinosaur.outer_z,
 			"dinosaur placed inside the track boundary")
 		assert(dinosaur.size > 40, "surrounding dinosaur is not large")
 		local height = track.desert_height(dinosaur.x, dinosaur.z)
 		course("dinosaur", dinosaur.x, height, dinosaur.z, "ww_race:sand")
-		assert(math.abs(dinosaur.y - dinosaur.feet - height - 0.5) < 0.001,
+		assert(math.abs(dinosaur.y - height - 0.5) < 0.001,
 			"surrounding dinosaur is not on the ground")
+	end
+	assert(dinosaur_species.brontosaurus and dinosaur_species.triceratops and dinosaur_species.trex,
+		"missing surrounding dinosaur species")
+	local mod_path = minetest.get_modpath("ww_race")
+	local files = {}
+	for _, directory in ipairs({"models", "textures"}) do
+		for _, file in ipairs(minetest.get_dir_list(mod_path .. "/" .. directory, false)) do
+			files[file] = true
+		end
+	end
+	local meshes = {}
+	for _, name in ipairs({"brontosaurus", "triceratops", "trex"}) do
+		local entity = minetest.registered_entities["ww_race:" .. name]
+		assert(entity and entity.initial_properties.visual == "mesh", name .. " spectator is not a mesh")
+		local properties = entity.initial_properties
+		assert(files[properties.mesh] and files[properties.textures[1]], name .. " spectator media is missing")
+		assert(not meshes[properties.mesh], "dinosaur species share the same mesh")
+		meshes[properties.mesh] = true
 	end
 	local species = {}
 	for _, animal in ipairs(track.castle_animals) do

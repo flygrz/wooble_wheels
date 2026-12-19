@@ -386,13 +386,13 @@ minetest.register_on_generated(function(minp, maxp)
 end)
 
 local surrounding_dinosaurs = {
-	{name = "brachiosaurus", x = -5, z = -66, size = 60, feet = 3.95 * 60 / 40, yaw = 0},
-	{name = "triceratops", x = 70, z = -10, size = 45, feet = 1.1 * 45 / 23, yaw = 1.6},
-	{name = "stegosaurus", x = 10, z = 66, size = 42, feet = 1.1 * 42 / 19, yaw = 3.1},
-	{name = "brachiosaurus", x = -69, z = 8, size = 55, feet = 3.95 * 55 / 40, yaw = -1.5},
+	{name = "brontosaurus", x = -5, z = -66, size = 60, yaw = 0},
+	{name = "triceratops", x = 70, z = -10, size = 45, yaw = 1.6},
+	{name = "trex", x = 10, z = 66, size = 42, yaw = 3.1},
+	{name = "brontosaurus", x = -69, z = 8, size = 55, yaw = -1.5},
 }
 for _, dinosaur in ipairs(surrounding_dinosaurs) do
-	dinosaur.y = desert_height(dinosaur.x, dinosaur.z) + 0.5 + dinosaur.feet
+	dinosaur.y = desert_height(dinosaur.x, dinosaur.z) + 0.5
 end
 
 local castle_animals = {
