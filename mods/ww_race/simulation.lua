@@ -270,9 +270,20 @@ function sim.rank(entries)
 	return ranked
 end
 
-function sim.new_bot(track_name, lane)
+local bot_routes = {
+	{-0.75, -0.35, 0.35, 0.75, 0.35, -0.35},
+	{0.75, 0.35, -0.35, -0.75, -0.35, 0.35},
+	{-0.65, 0.25, 0.75, -0.15, -0.75, 0.2},
+	{0.65, -0.25, -0.75, 0.15, 0.75, -0.2},
+	{-0.35, 0.75, -0.55, 0.35, -0.75, 0.55},
+	{0.35, -0.75, 0.55, -0.35, 0.75, -0.55},
+}
+
+function sim.new_bot(track_name, lane, route_index)
 	local state = sim.new(track_name)
 	state.z = state.z + (lane or 0)
+	route_index = route_index or math.random(#bot_routes)
+	assert(bot_routes[route_index], "unknown bot route")
 	local route = state.track.curve or state.track.direction_path
 	local forward_x, forward_z = -math.sin(state.yaw), math.cos(state.yaw)
 	local target, nearest = 1, math.huge
@@ -284,7 +295,9 @@ function sim.new_bot(track_name, lane)
 		end
 	end
 	return {
-		state = state, target = target, pace_offset = (state.track.offset % 7) * 0.7,
+		state = state, target = target, route_index = route_index,
+		route = bot_routes[route_index],
+		pace_offset = (state.track.offset % 7) * 0.7,
 	}
 end
 
@@ -304,6 +317,15 @@ local function route_target(route, index, offset)
 	return {x = point.x - dz / length * offset, z = point.z + dx / length * offset}
 end
 
+local function route_offset(bot, route)
+	local position = (bot.target - 1) * #bot.route / #route
+	local sector = math.floor(position)
+	local fraction = position - sector
+	local first = bot.route[sector % #bot.route + 1]
+	local second = bot.route[(sector + 1) % #bot.route + 1]
+	return first + (second - first) * fraction
+end
+
 function sim.step_bot(bot, dt, is_blocked)
 	local state = bot.state
 	if state.finished then return end
@@ -311,12 +333,12 @@ function sim.step_bot(bot, dt, is_blocked)
 	local style_index = (state.gate - 1) % #bot_corner_styles + 1
 	local style = bot_corner_styles[style_index]
 	for _ = 1, #route do
-		local point = route_target(route, bot.target, style.line)
+		local point = route_target(route, bot.target, style.line + route_offset(bot, route))
 		local dx, dz = point.x - state.x, point.z - state.z
 		if dx * dx + dz * dz >= style.radius * style.radius then break end
 		bot.target = bot.target % #route + 1
 	end
-	local point = route_target(route, bot.target, style.line)
+	local point = route_target(route, bot.target, style.line + route_offset(bot, route))
 	local dx, dz = point.x - state.x, point.z - state.z
 	local desired = math.atan2(-dx, dz)
 	local difference = (desired - state.yaw + math.pi) % (2 * math.pi) - math.pi

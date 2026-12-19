@@ -47,7 +47,9 @@ future content.
 - Type **/drivers** in chat to change your driver without restarting.
 - Type **/bot** during a race to add or remove a local bot on that track. It
   has a random name above its blue kart, a monster driver, varied cornering,
-  and changing pace.
+  changing pace, and randomly selects one of six distinct racing routes when
+  spawned. Each route uses a different sequence of subtle line changes around
+  the course.
 - Type **/audio** to set music and effects/ambience volumes independently.
   Settings are saved per player; select 0 to mute either.
 - **Escape** opens Luanti's pause menu in single-player.

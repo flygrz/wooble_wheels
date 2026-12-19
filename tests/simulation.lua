@@ -90,26 +90,40 @@ return function(sim, track)
 	assert(ranking[1].name == "finished-first" and ranking[2].name == "finished-later"
 		and ranking[3].name == "checkpoint" and ranking[4].name == "ahead"
 		and ranking[5].name == "behind", "race ranking order failed")
+	local random = math.random
+	math.random = function(upper) return upper end
+	local randomly_routed_bot = sim.new_bot("meadow")
+	math.random = random
+	assert(randomly_routed_bot.route_index == 6, "bot did not randomly select a route at spawn")
 	for _, name in ipairs({"meadow", "dinosaur", "castle", "monster", "aquapark"}) do
-		local bot = sim.new_bot(name)
-		local styles, minimum_speed, maximum_speed = {}, math.huge, 0
-		for _ = 1, 16000 do
-			local blocker = name == "castle" and track.castle_blocked
-				or name == "aquapark" and track.aquapark_blocked or nil
-			sim.step_bot(bot, 0.05, blocker)
-			styles[bot.style_index] = true
-			if bot.state.speed > 0 then
-				minimum_speed = math.min(minimum_speed, bot.state.speed)
-				maximum_speed = math.max(maximum_speed, bot.state.speed)
+		local routes = {}
+		for route_index = 1, 6 do
+			local bot = sim.new_bot(name, nil, route_index)
+			routes[table.concat(bot.route, ",")] = true
+			local styles, minimum_speed, maximum_speed = {}, math.huge, 0
+			for _ = 1, 16000 do
+				local blocker = name == "castle" and track.castle_blocked
+					or name == "aquapark" and track.aquapark_blocked or nil
+				sim.step_bot(bot, 0.05, blocker)
+				styles[bot.style_index] = true
+				if bot.state.speed > 0 then
+					minimum_speed = math.min(minimum_speed, bot.state.speed)
+					maximum_speed = math.max(maximum_speed, bot.state.speed)
+				end
+				if bot.state.finished then break end
 			end
-			if bot.state.finished then break end
+			assert(bot.route_index == route_index and #bot.route == 6,
+				name .. " bot did not retain its selected route")
+			assert(bot.state.finished and bot.state.lap == 3,
+				name .. " local bot could not complete three laps on route " .. route_index)
+			local style_count = 0
+			for _ in pairs(styles) do style_count = style_count + 1 end
+			assert(style_count >= 2 and maximum_speed - minimum_speed > 1.5,
+				name .. " bot did not vary its cornering and speed")
 		end
-		assert(bot.state.finished and bot.state.lap == 3,
-			name .. " local bot could not complete three laps")
-		local style_count = 0
-		for _ in pairs(styles) do style_count = style_count + 1 end
-		assert(style_count >= 2 and maximum_speed - minimum_speed > 1.5,
-			name .. " bot did not vary its cornering and speed")
+		local route_count = 0
+		for _ in pairs(routes) do route_count = route_count + 1 end
+		assert(route_count == 6, name .. " bot routes do not provide six distinct racing lines")
 	end
 	s.x, s.z, s.yaw, s.speed = 35, -22, -math.pi / 2, 9
 	sim.step(s, {up = true}, 0.25)
