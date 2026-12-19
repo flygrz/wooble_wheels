@@ -100,9 +100,9 @@ end
 local track = dofile(path .. "/track.lua")(sim)
 
 for _, dinosaur in ipairs({
-	{name = "triceratops", size = 34},
-	{name = "trex", size = 30},
-	{name = "brontosaurus", size = 40},
+	{name = "triceratops", size = 75},
+	{name = "trex", size = 75},
+	{name = "brontosaurus", size = 80},
 }) do
 	minetest.register_entity("ww_race:" .. dinosaur.name, {
 		initial_properties = {
@@ -335,9 +335,9 @@ local function start_scenery(track_name)
 	local definitions
 	if track_name == "dinosaur" then
 		definitions = {
-			{name = "triceratops", x = -14, z = 1, y = 0.5, size = 34, yaw = 0.6},
-			{name = "trex", x = 15, z = 4, y = 0.5, size = 30, yaw = -0.5},
-			{name = "brontosaurus", x = 0, z = 0, y = 0.5, size = 40, yaw = 1},
+			{name = "triceratops", x = -14, z = 1, y = 0.5, size = 75, yaw = -1.5},
+			{name = "trex", x = 15, z = 4, y = 0.5, size = 75, yaw = 1.5},
+			{name = "brontosaurus", x = 0, z = 0, y = 0.5, size = 80, yaw = 1},
 		}
 		for _, dinosaur in ipairs(track.surrounding_dinosaurs) do
 			table.insert(definitions, dinosaur)

@@ -36,8 +36,8 @@ by PixelBOX (Gambit), CC0. The composite is licensed under
 
 `models/ww_brontosaurus.obj` is adapted from [Brontosaurus by WeaponGuy](https://opengameart.org/content/brontosaurus)
 (2010), under [CC0 1.0](licenses/CC0-1.0.txt). The original Blender mesh was
-triangulated, scaled and repositioned for Luanti. It uses a new solid-color
-texture, `textures/ww_brontosaurus.png`.
+triangulated, scaled and repositioned for Luanti, with a new texture at
+`textures/ww_brontosaurus.png`.
 
 `models/ww_triceratops.obj` and `models/ww_trex.obj` are adapted from
 [Quaternius' Animated Dinosaur Pack](https://quaternius.com/packs/animateddinosaurs.html)
@@ -47,6 +47,10 @@ by Mint ([Triceratops](https://mint.gg/free-3d-models/low-poly-triceratops-dinos
 The meshes were converted to OBJ, scaled and repositioned; their original
 material colors were baked into `textures/ww_triceratops.png` and
 `textures/ww_trex.png`. These are static scenery models.
+
+All three meshes were subsequently voxelized into block-shaped surfaces and
+given new pixel-patterned textures based on their existing material colors.
+They remain static scenery models.
 
 ## Animalia models
 

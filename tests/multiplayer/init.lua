@@ -15,6 +15,11 @@ local function scenery_count(center, names)
 		local entity = object:get_luaentity()
 		if entity and names[entity.name] then
 			local pos = object:get_pos()
+			if entity.name == "ww_race:triceratops" or entity.name == "ww_race:trex"
+				or entity.name == "ww_race:brontosaurus" then
+				local size = object:get_properties().visual_size
+				assert(size.x >= 75 and size.y >= 75, "dinosaur scenery is too small")
+			end
 			local key = math.floor(pos.x) .. "," .. math.floor(pos.z)
 			assert(not positions[key], "duplicate scenery at " .. key)
 			positions[key], count = true, count + 1

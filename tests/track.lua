@@ -153,10 +153,12 @@ return function(track, sim)
 	local dinosaur_species = {}
 	for _, dinosaur in ipairs(dinosaurs) do
 		dinosaur_species[dinosaur.name] = true
-		assert(math.abs(dinosaur.x) > sim.tracks.dinosaur.outer_x
-			or math.abs(dinosaur.z) > sim.tracks.dinosaur.outer_z,
-			"dinosaur placed inside the track boundary")
-		assert(dinosaur.size > 40, "surrounding dinosaur is not large")
+		-- All meshes fit within this horizontal radius regardless of yaw.
+		local radius = dinosaur.size / 10
+		assert(math.abs(dinosaur.x) - radius > sim.tracks.dinosaur.outer_x
+			or math.abs(dinosaur.z) - radius > sim.tracks.dinosaur.outer_z,
+			"surrounding dinosaur extends inside the track boundary")
+		assert(dinosaur.size >= 95, "surrounding dinosaur is not large")
 		local height = track.desert_height(dinosaur.x, dinosaur.z)
 		course("dinosaur", dinosaur.x, height, dinosaur.z, "ww_race:sand")
 		assert(math.abs(dinosaur.y - height - 0.5) < 0.001,
@@ -177,6 +179,8 @@ return function(track, sim)
 		assert(entity and entity.initial_properties.visual == "mesh", name .. " spectator is not a mesh")
 		local properties = entity.initial_properties
 		assert(files[properties.mesh] and files[properties.textures[1]], name .. " spectator media is missing")
+		assert(properties.visual_size.x >= 75 and properties.visual_size.y >= 75,
+			name .. " spectator is not large")
 		assert(not meshes[properties.mesh], "dinosaur species share the same mesh")
 		meshes[properties.mesh] = true
 	end

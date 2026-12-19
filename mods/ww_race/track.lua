@@ -386,10 +386,10 @@ minetest.register_on_generated(function(minp, maxp)
 end)
 
 local surrounding_dinosaurs = {
-	{name = "brontosaurus", x = -5, z = -66, size = 60, yaw = 0},
-	{name = "triceratops", x = 70, z = -10, size = 45, yaw = 1.6},
-	{name = "trex", x = 10, z = 66, size = 42, yaw = 3.1},
-	{name = "brontosaurus", x = -69, z = 8, size = 55, yaw = -1.5},
+	{name = "brontosaurus", x = -5, z = -66, size = 100, yaw = 0},
+	{name = "triceratops", x = 70, z = -10, size = 95, yaw = 1.6},
+	{name = "trex", x = 10, z = 66, size = 110, yaw = 3.1},
+	{name = "brontosaurus", x = -69, z = 8, size = 100, yaw = -1.5},
 }
 for _, dinosaur in ipairs(surrounding_dinosaurs) do
 	dinosaur.y = desert_height(dinosaur.x, dinosaur.z) + 0.5
