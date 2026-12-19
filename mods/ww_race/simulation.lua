@@ -81,6 +81,28 @@ sim.tracks = {
 			{axis = "z", value = 4, other = "x", center = -39, direction = -1, label = "rocky bend"},
 			{axis = "x", value = 0, other = "z", center = -42, direction = 1, label = "finish line"},
 		}},
+	aquapark = {offset = 4608, start_z = -42, outer_x = 56, outer_z = 52, surface = "road",
+		path = {
+			{x = -20, z = -42}, {x = 0, z = -42}, {x = 18, z = -41},
+			{x = 32, z = -35}, {x = 45, z = -27}, {x = 48, z = -15},
+			{x = 42, z = -5}, {x = 48, z = 7}, {x = 44, z = 19},
+			{x = 35, z = 29}, {x = 22, z = 37}, {x = 7, z = 42},
+			{x = -7, z = 38}, {x = -23, z = 42}, {x = -38, z = 32},
+			{x = -47, z = 20}, {x = -42, z = 8}, {x = -49, z = -5},
+			{x = -46, z = -19}, {x = -36, z = -32},
+		},
+		arrows = {
+			{x = 8, z = -42, direction = "east", surface = "road"},
+			{x = -12, z = 39, direction = "west", surface = "road"},
+		},
+		gates = {
+			{axis = "x", value = 18, other = "z", center = -41, direction = 1, label = "waterpark bend"},
+			{axis = "z", value = -5, other = "x", center = 42, direction = 1, label = "palm turn"},
+			{axis = "z", value = 19, other = "x", center = 44, direction = 1, label = "aquarium entrance"},
+			{axis = "x", value = 0, other = "z", center = 40, direction = -1, label = "coral reef"},
+			{axis = "z", value = 8, other = "x", center = -42, direction = -1, label = "aquarium exit"},
+			{axis = "x", value = 0, other = "z", center = -42, direction = 1, label = "finish line"},
+		}},
 }
 
 local function make_curve(points)
@@ -119,6 +141,15 @@ local function segment_distance(x, z, a, b)
 		or math.max(0, math.min(1, ((x - a.x) * dx + (z - a.z) * dz) / length_squared))
 	local ex, ez = x - a.x - t * dx, z - a.z - t * dz
 	return ex * ex + ez * ez, dx, dz, length_squared
+end
+
+function sim.curve_distance_squared(x, z, track)
+	local nearest = math.huge
+	for i, a in ipairs(track.curve) do
+		local distance = segment_distance(x, z, a, track.curve[i % #track.curve + 1])
+		nearest = math.min(nearest, distance)
+	end
+	return nearest
 end
 
 function sim.on_road(x, z, track)
@@ -163,7 +194,7 @@ function sim.surface_at(x, z, track)
 	if sim.on_road(x, z, track) then return "road" end
 	if sim.on_water(x, z, track) then return "water" end
 	if sim.on_lava(x, z, track) then return "lava" end
-	if track == sim.tracks.dinosaur then return "sand" end
+	if track == sim.tracks.dinosaur or track == sim.tracks.aquapark then return "sand" end
 	if track == sim.tracks.monster then return "ash" end
 	return "grass"
 end

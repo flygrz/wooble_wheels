@@ -3,6 +3,7 @@ local stage, elapsed, stage_time = "join", 0, 0
 local first_kart, second_kart, first_start, second_start
 local test_castle = minetest.settings:get_bool("ww_test_castle", false)
 local test_monster = minetest.settings:get_bool("ww_test_monster", false)
+local test_aquapark = minetest.settings:get_bool("ww_test_aquapark", false)
 
 local function advance(next_stage)
 	stage, stage_time = next_stage, 0
@@ -98,6 +99,48 @@ local function check_monster(first, second)
 	end
 end
 
+local function check_aquapark(first, second)
+	if stage == "join" and first and second and first:get_attach() and second:get_attach() then
+		first_kart, second_kart = first:get_attach(), second:get_attach()
+		assert(first:get_properties().mesh == "animalia_frog.b3d", "frog driver missing")
+		assert(second:get_properties().mesh == "character.b3d", "second driver is not Riley")
+		assert(first_kart:get_pos().x > 4500 and second_kart:get_pos().x > 4500,
+			"players are not on Aquapark Reef")
+		local _, _, offset = first:get_attach()
+		assert(offset.y == -1, "frog driver is not seated at the correct height")
+		advance("aquapark-scenery")
+	elseif stage == "aquapark-scenery" and first and second then
+		local count = 0
+		for _, object in ipairs(minetest.get_objects_inside_radius(first_kart:get_pos(), 48)) do
+			local entity = object:get_luaentity()
+			if entity and (entity.name == "ww_race:clownfish" or entity.name == "ww_race:blue_tang"
+					or entity.name == "ww_race:angelfish") then
+				local node = minetest.get_node_or_nil(vector.round(object:get_pos()))
+				if node and node.name == "ww_race:aquarium_water" then count = count + 1 end
+			end
+		end
+		if count >= 4 then advance("aquapark-ready-to-change-driver") end
+	elseif stage == "aquapark-ready-to-change-driver" and first and second then
+		if first:get_properties().mesh == "character.b3d" then
+			local kart, _, offset = first:get_attach()
+			assert(kart == first_kart and offset.y == -4.5,
+				"changing driver did not preserve the kart and restore the seat")
+			assert(second:get_attach() == second_kart, "changing driver affected the other player")
+			advance("aquapark-ready-to-switch-track")
+		end
+	elseif stage == "aquapark-ready-to-switch-track" and first and second then
+		local kart = first:get_attach()
+		if kart and kart:get_pos().x < 1000 then
+			assert(second:get_attach() == second_kart, "switching track affected the other player")
+			advance("aquapark-ready-to-disconnect")
+		end
+	elseif stage == "aquapark-ready-to-disconnect" and not second and stage_time > 1 then
+		minetest.log("action", "[ww_multiplayer_test] aquapark passed")
+		minetest.request_shutdown("Aquapark multiplayer test passed", false, 0)
+		stage = "passed"
+	end
+end
+
 minetest.register_globalstep(function(dt)
 	elapsed, stage_time = elapsed + dt, stage_time + dt
 	assert(elapsed < 360, "multiplayer integration test timed out at " .. stage)
@@ -105,6 +148,10 @@ minetest.register_globalstep(function(dt)
 	local second = minetest.get_player_by_name("Racer2")
 	if test_monster then
 		check_monster(first, second)
+		return
+	end
+	if test_aquapark then
+		check_aquapark(first, second)
 		return
 	end
 	if stage == "join" and first and second and first:get_attach() and second:get_attach() then

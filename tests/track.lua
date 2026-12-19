@@ -46,6 +46,70 @@ return function(track, sim)
 	course("monster", 0, -1, -42, "ww_race:lava")
 	course("monster", 0, 0, 0, "ww_race:lava")
 	course("monster", 80, 0, 80, "ww_race:obsidian")
+	course("aquapark", -5, 0, -42, "ww_race:road")
+	course("aquapark", 0, 0, -42, "ww_race:finish")
+	course("aquapark", 18, 0, -41, "ww_race:marker")
+	course("aquapark", 7, 0, 42, "ww_race:road")
+	for y = 1, 6 do course("aquapark", 7, y, 42, "air") end
+	course("aquapark", 7, 7, 42, "ww_race:aquarium_glass")
+	course("aquapark", 7, 8, 42, "ww_race:aquarium_water")
+	course("aquapark", 7, 14, 42, "ww_race:aquarium_water")
+	course("aquapark", 7, 15, 42, "air")
+	course("aquapark", 7, 3, 51, "ww_race:aquarium_glass")
+	course("aquapark", 7, 4, 54, "ww_race:aquarium_water")
+	course("aquapark", 0, 0, 27, "ww_race:coral_green")
+	course("aquapark", 0, 1, 27, "ww_race:aquarium_water")
+	course("aquapark", 44, 7, 15, "ww_race:aquarium_glass")
+	course("aquapark", 44, 7, 16, "ww_race:aquarium_glass")
+	local water = minetest.registered_nodes["ww_race:aquarium_water"]
+	assert(water.drawtype == "liquid" and water.liquidtype == "source"
+		and water.liquid_alternative_source == "ww_race:aquarium_water"
+		and water.liquid_alternative_flowing == "ww_race:aquarium_water" and water.liquid_range == 0
+		and water.groups.water and water.groups.liquid, "aquarium water is not stationary source water")
+	assert(minetest.registered_nodes["ww_race:aquarium_glass"].drawtype == "glasslike",
+		"aquarium glass has obstructive block frames")
+	for _, color in ipairs({"cyan", "orange", "pink", "green"}) do
+		local plant = minetest.registered_nodes["ww_race:coral_" .. color]
+		assert(plant.drawtype == "plantlike_rooted" and plant.paramtype2 == "leveled",
+			"coral does not grow inside the surrounding water")
+	end
+	for _, point in ipairs(sim.tracks.aquapark.curve) do
+		local x, z = math.floor(point.x + 0.5), math.floor(point.z + 0.5)
+		for y = 1, 6 do course("aquapark", x, y, z, "air") end
+		course("aquapark", x, 7, z, "ww_race:aquarium_glass")
+		course("aquapark", x, 8, z, "ww_race:aquarium_water")
+		course("aquapark", x, 14, z, "ww_race:aquarium_water")
+		assert(not track.aquapark_blocked(x, z), "aquarium collision blocks the track")
+	end
+	assert(not track.aquapark_blocked(7, 42) and track.aquapark_blocked(7, 51)
+		and track.aquapark_blocked(7, 15) and track.aquapark_blocked(7, -29),
+		"aquarium collision boundaries are incorrect")
+	local fish_species = {}
+	for _, fish in ipairs(track.aquapark_fish) do
+		fish_species[fish.name] = true
+		for dx = -1, 1 do
+			for dz = -1, 1 do
+				course("aquapark", fish.x + dx, fish.y, fish.z + dz, "ww_race:aquarium_water")
+			end
+		end
+		local entity = minetest.registered_entities["ww_race:" .. fish.name]
+		assert(entity and entity.on_step, "aquarium fish is not registered or cannot swim")
+	end
+	assert(fish_species.clownfish and fish_species.blue_tang and fish_species.angelfish,
+		"aquarium fish varieties missing")
+	for i, point in ipairs(sim.tracks.aquapark.curve) do
+		local next_point = sim.tracks.aquapark.curve[i % #sim.tracks.aquapark.curve + 1]
+		local dx, dz = next_point.x - point.x, next_point.z - point.z
+		local left, right = false, false
+		for _, fish in ipairs(track.aquapark_fish) do
+			local fx, fz = fish.x - point.x, fish.z - point.z
+			if fx * fx + fz * fz < 30 * 30 then
+				left = left or dx * fz - dz * fx > 0
+				right = right or dx * fz - dz * fx < 0
+			end
+		end
+		assert(left and right, "fish are not visible on both sides of the whole loop")
+	end
 	for _, lamp in ipairs(track.monster_lamps) do
 		course("monster", lamp.x, 3, lamp.z, "ww_race:stone_brick")
 		course("monster", lamp.x, 4, lamp.z, "ww_race:mese_lamp")

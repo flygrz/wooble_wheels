@@ -14,6 +14,8 @@ The relevant original upstream notices are preserved in [licenses](licenses/).
 | `models/character.b3d`, `textures/character.png` | [player_api/models](https://github.com/luanti-org/minetest_game/tree/c7be7c1/mods/player_api/models) | Minetest Game player_api contributors, as listed in the [upstream notice](licenses/minetest_game_player_api.txt) | [CC BY-SA 3.0](licenses/CC-BY-SA-3.0.txt) |
 | `textures/default_grass.png`, `default_stone.png`, `default_wood.png`, `default_steel_block.png`, `default_coal_block.png`, `default_river_water.png`, `default_tree.png`, `default_leaves.png`, `default_jungletree.png`, `default_jungleleaves.png`, `default_dirt.png`, `default_desert_stone.png`, `default_dry_grass.png`, `default_sand.png`, `default_desert_sand.png`, `default_dry_shrub.png`, `default_cobble.png`, `default_stone_brick.png`, `default_clay_brick.png`, `default_glass.png`, `default_obsidian.png`, `default_lava.png`, `default_meselamp.png` | [default/textures](https://github.com/luanti-org/minetest_game/tree/c7be7c1/mods/default/textures) | Minetest Game default contributors, as listed in the [upstream notice](licenses/minetest_game_default.txt) | [CC BY-SA 3.0](licenses/CC-BY-SA-3.0.txt) |
 | `textures/flowers_rose.png`, `flowers_dandelion_yellow.png`, `flowers_geranium.png`, `flowers_viola.png`, `flowers_tulip.png` | [flowers/textures](https://github.com/luanti-org/minetest_game/tree/c7be7c1/mods/flowers/textures) | RHRhino, Gambit, yyt16384 and paramat, as listed in the [upstream notice](licenses/minetest_game_flowers.txt) | [CC BY-SA 3.0](licenses/CC-BY-SA-3.0.txt) |
+| `textures/default_coral_cyan.png`, `default_coral_orange.png`, `default_coral_pink.png`, `default_coral_green.png` | [default/textures](https://github.com/luanti-org/minetest_game/tree/c7be7c1/mods/default/textures) | Minetest Game default contributors, as listed in the [upstream notice](licenses/minetest_game_default.txt) | [CC BY-SA 3.0](licenses/CC-BY-SA-3.0.txt) |
+| `textures/default_glass_detail.png` | [default/textures](https://github.com/luanti-org/minetest_game/tree/c7be7c1/mods/default/textures) | Minetest Game default contributors, as listed in the [upstream notice](licenses/minetest_game_default.txt) | [CC BY-SA 3.0](licenses/CC-BY-SA-3.0.txt) |
 | `textures/ww_direction_arrow.png` | Created for Wobble Wheels | Wobble Wheels contributors | [MIT License](../LICENSE.md) |
 | `models/ww_direction_arrow.obj` | Created for Wobble Wheels | Wobble Wheels contributors | [MIT License](../LICENSE.md) |
 
@@ -55,7 +57,11 @@ They remain static scenery models.
 ## Animalia models
 
 The unmodified files `models/animalia_cat.b3d`, `models/animalia_pig.b3d`,
-`textures/animalia_cat_1.png`, and `textures/animalia_pig_1.png` are from
+`models/animalia_frog.b3d`, `models/animalia_clownfish.b3d`,
+`models/animalia_angelfish.b3d`, `textures/animalia_cat_1.png`,
+`textures/animalia_pig_1.png`, `textures/animalia_tree_frog.png`,
+`textures/animalia_clownfish.png`, `textures/animalia_blue_tang.png`, and
+`textures/animalia_angelfish.png` are from
 [Animalia by ElCeejo](https://github.com/ElCeejo/animalia/tree/cd544cbeaf407849ce1c6f443ce3c35de67b4e52),
 release 0.7.2, and are distributed under the
 [MIT license](licenses/animalia.txt). No Animalia code is included.
@@ -106,6 +112,7 @@ The following sound files are unmodified apart from renaming:
 | `ww_engine.ogg` | `motorboat_engine.ogg` by APercy, from [Motorboat](https://github.com/APercy/motorboat/tree/ae3651044b2ff40892ba66ebec34830c4c1610a7), release 0.43c | [MIT](licenses/motorboat.txt) |
 | `ww_note_c.ogg`, `ww_note_e.ogg`, `ww_note_g.ogg` | `mesecons_noteblock_c2.ogg`, `mesecons_noteblock_e2.ogg`, and `mesecons_noteblock_g2.ogg` by Jordach and Mesecons authors, from [Mesecons](https://github.com/minetest-mods/mesecons/tree/aca87dbd448637d2dc80e59e909425932acd6c84), release 2026-09-09; see [upstream notice](licenses/mesecons_noteblock.txt) | [CC BY 3.0](licenses/CC-BY-3.0.txt) |
 | `ww_ambience_meadow.ogg`, `ww_ambience_dinosaur.ogg`, `ww_ambience_castle.ogg` | `animalia_bluebird.1.ogg`, `animalia_cardinal.1.ogg`, and `animalia_pig.1.ogg`, respectively, from Animalia by ElCeejo, revision linked above | [MIT](licenses/animalia.txt) |
+| `ww_ambience_aquapark.ogg` | `animalia_frog_1.ogg` from Animalia by ElCeejo, revision linked above | [MIT](licenses/animalia.txt) |
 | `ww_ambience_monster.ogg` | `mobs_mesemonster.ogg` by Cyberpangolin, from Mobs Monster, revision linked above | [WTFPL](licenses/WTFPL.txt); see [upstream notice](licenses/mobs_monster.txt) |
 | `ww_lava_bubble.ogg` | `nether_lava_bubble.ogg` by Treer, from [Nether](https://github.com/minetest-mods/nether/tree/c34722d42678a034e3546cbd6ff9774697f5351b), release v3.6.3; see [upstream notice](licenses/nether.md) | [CC BY-SA 4.0](licenses/CC-BY-SA-4.0.txt) |
 

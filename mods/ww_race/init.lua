@@ -88,6 +88,37 @@ minetest.register_node("ww_race:river", {
 	use_texture_alpha = "blend", paramtype = "light", sunlight_propagates = true,
 	walkable = false, pointable = false, groups = {unbreakable = 1},
 })
+minetest.register_node("ww_race:aquarium_water", {
+	description = "Aquarium water", drawtype = "liquid",
+	tiles = {
+		{name = "default_river_water.png^[colorize:#238ee8:70^[opacity:100", backface_culling = false},
+		{name = "default_river_water.png^[colorize:#238ee8:70^[opacity:100", backface_culling = true},
+	},
+	use_texture_alpha = "blend", paramtype = "light", sunlight_propagates = true,
+	walkable = false, pointable = false, diggable = false, is_ground_content = false,
+	liquidtype = "source", liquid_alternative_source = "ww_race:aquarium_water",
+	liquid_alternative_flowing = "ww_race:aquarium_water",
+	liquid_range = 0, liquid_renewable = false, groups = {water = 3, liquid = 3, unbreakable = 1},
+})
+minetest.register_node("ww_race:aquarium_glass", {
+	description = "Aquarium glass", drawtype = "glasslike",
+	tiles = {"default_glass_detail.png"},
+	use_texture_alpha = "clip", paramtype = "light", sunlight_propagates = true,
+	groups = {unbreakable = 1}, drop = "", is_ground_content = false,
+})
+node("aquarium_frame", "Aquarium frame", "default_steel_block.png")
+for _, color in ipairs({"cyan", "orange", "pink", "green"}) do
+	minetest.register_node("ww_race:coral_" .. color, {
+		description = "Coral", drawtype = "plantlike_rooted", tiles = {"default_sand.png"},
+		special_tiles = {{name = "default_coral_" .. color .. ".png", tileable_vertical = true}},
+		paramtype = "light", paramtype2 = "leveled", sunlight_propagates = true, pointable = false,
+		groups = {unbreakable = 1}, drop = "",
+	})
+end
+for _, color in ipairs({"red", "blue"}) do
+	local tint = color == "red" and "#ed5261" or "#36b9d1"
+	node("parasol_" .. color, "Aquapark parasol", "default_wood.png^[colorize:" .. tint .. ":180")
+end
 local flowers = {"rose", "dandelion_yellow", "geranium", "viola", "tulip"}
 for _, flower in ipairs(flowers) do
 	minetest.register_node("ww_race:flower_" .. flower, {
@@ -130,6 +161,37 @@ for _, animal in ipairs({
 		},
 		on_activate = function(self)
 			self.object:set_animation({x = animal.first, y = animal.last}, animal.speed, 0, true)
+		end,
+	})
+end
+
+for _, fish in ipairs({
+	{name = "clownfish", mesh = "animalia_clownfish.b3d", texture = "animalia_clownfish.png"},
+	{name = "blue_tang", mesh = "animalia_clownfish.b3d", texture = "animalia_blue_tang.png"},
+	{name = "angelfish", mesh = "animalia_angelfish.b3d", texture = "animalia_angelfish.png"},
+}) do
+	minetest.register_entity("ww_race:" .. fish.name, {
+		initial_properties = {
+			physical = false, pointable = false, static_save = false, visual = "mesh",
+			mesh = fish.mesh, textures = {fish.texture}, visual_size = {x = 45, y = 45}, glow = 3,
+		},
+		on_activate = function(self)
+			self.origin = self.object:get_pos()
+			self.swim_time = (self.origin.x + self.origin.z) % 10
+			self.swim_update = 0
+			self.object:set_animation({x = 1, y = 20}, 20, 0, true)
+		end,
+		on_step = function(self, dt)
+			self.swim_time = self.swim_time + dt
+			self.swim_update = self.swim_update + dt
+			if self.swim_update < 0.2 then return end
+			self.swim_update = 0
+			local t, origin = self.swim_time, self.origin
+			self.object:move_to({
+				x = origin.x + math.sin(t * 0.5) * 0.8,
+				y = origin.y + math.sin(t * 0.7) * 0.4,
+				z = origin.z + math.cos(t * 0.5) * 0.8,
+			}, true)
 		end,
 	})
 end
@@ -191,6 +253,8 @@ local drivers = {
 	knight = {mesh = "character.b3d", texture = knight_texture, size = 1, frame = 81},
 	monster = {mesh = "mobs_mese_monster.b3d", texture = "mobs_mese_monster_purple.png",
 		size = 5, frame = 60, glow = 3},
+	frog = {mesh = "animalia_frog.b3d", texture = "animalia_tree_frog.png",
+		size = 15, frame = 1, attach_y = -1},
 }
 
 local function remove_bot(track_name)
@@ -255,6 +319,11 @@ local function apply_driver(player, driver)
 	local pose = {x = driver.frame, y = driver.frame}
 	player:set_animation(pose, 0, 0, false)
 	player:set_local_animation(pose, pose, pose, pose, 0)
+	local session = players[player:get_player_name()]
+	if session then
+		player:set_attach(session.kart, "", {x = 0, y = driver.attach_y or -4.5, z = 0},
+			{x = 0, y = 0, z = 0})
+	end
 end
 
 local function add_kart_parts(kart, parts, owner)
@@ -346,6 +415,8 @@ local function start_scenery(track_name)
 		definitions = track.castle_animals
 	elseif track_name == "monster" then
 		definitions = track.monster_spectators
+	elseif track_name == "aquapark" then
+		definitions = track.aquapark_fish
 	else
 		return
 	end
@@ -391,6 +462,7 @@ end
 local function movement_blocker(name, state, track_name)
 	return function(x, z)
 		if track_name == "castle" and track.castle_blocked(x, z) then return true end
+		if track_name == "aquapark" and track.aquapark_blocked(x, z) then return true end
 		local others = {}
 		for other_name, session in pairs(players) do
 			if other_name ~= name and session.track_name == track_name then
@@ -450,7 +522,6 @@ local function start(player, track_name)
 	end
 	track.place_arrows(track_name)
 	apply_driver(player, drivers[selected_drivers[name]])
-	player:set_attach(kart, "", {x = 0, y = -4.5, z = 0}, {x = 0, y = 0, z = 0})
 	player:set_camera({mode = "third"})
 	minetest.after(0.1, function()
 		if players[name] ~= session then return end
@@ -535,7 +606,9 @@ local function show_drivers(player)
 		.. "model[5.5,4.5;3.5,2;monster_preview;mobs_mese_monster.b3d;"
 		.. "mobs_mese_monster_purple.png;0,180;false;false;60,60;0]"
 		.. "button_exit[5.2,6.6;4.2,0.9;monster;Moss the Monster]"
-		.. "box[0.6,7.9;4.2,1.1;#4a4a4a]label[1,8.2;Driver 5 - Coming soon]"
+		.. "model[0.7,7.6;1.8,1.4;frog_preview;animalia_frog.b3d;"
+		.. "animalia_tree_frog.png;0,180;false;false;1,1;0]"
+		.. "button_exit[2.5,8;2.3,0.9;frog;Finn the Frog]"
 		.. "box[5.2,7.9;4.2,1.1;#4a4a4a]label[5.6,8.2;Driver 6 - Coming soon]")
 end
 
@@ -546,7 +619,7 @@ local function show_menu(player)
 		.. "button_exit[5.2,1.3;4.2,1.2;dinosaur;Dinosaur Valley]"
 		.. "button_exit[0.6,3;4.2,1.2;castle;Castle Circuit]"
 		.. "button_exit[5.2,3;4.2,1.2;monster;Monster Hollow]"
-		.. "box[0.6,4.7;4.2,1.2;#4a4a4a]label[1,5.05;Track 5 - Coming soon]"
+		.. "button_exit[0.6,4.7;4.2,1.2;aquapark;Aquapark Reef]"
 		.. "box[5.2,4.7;4.2,1.2;#4a4a4a]label[5.6,5.05;Track 6 - Coming soon]"
 		.. "label[0.6,6.4;As race host, choose the open track for everyone.]")
 end
@@ -635,7 +708,7 @@ minetest.register_on_player_receive_fields(function(player, formname, fields)
 	end
 	if formname == "ww_race:drivers" then
 		local choice = fields.human and "human" or fields.cat and "cat" or fields.knight and "knight"
-			or fields.monster and "monster"
+			or fields.monster and "monster" or fields.frog and "frog"
 		if choice then
 			selected_drivers[name] = choice
 			if players[name] then
@@ -662,6 +735,8 @@ minetest.register_on_player_receive_fields(function(player, formname, fields)
 		choose_track(player, "castle")
 	elseif fields.monster then
 		choose_track(player, "monster")
+	elseif fields.aquapark then
+		choose_track(player, "aquapark")
 	elseif fields.quit and not players[player:get_player_name()] then
 		local name = player:get_player_name()
 		minetest.after(0.1, function()

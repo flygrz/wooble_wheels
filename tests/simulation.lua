@@ -90,11 +90,13 @@ return function(sim, track)
 	assert(ranking[1].name == "finished-first" and ranking[2].name == "finished-later"
 		and ranking[3].name == "checkpoint" and ranking[4].name == "ahead"
 		and ranking[5].name == "behind", "race ranking order failed")
-	for _, name in ipairs({"meadow", "dinosaur", "castle", "monster"}) do
+	for _, name in ipairs({"meadow", "dinosaur", "castle", "monster", "aquapark"}) do
 		local bot = sim.new_bot(name)
 		local styles, minimum_speed, maximum_speed = {}, math.huge, 0
 		for _ = 1, 16000 do
-			sim.step_bot(bot, 0.05, name == "castle" and track.castle_blocked or nil)
+			local blocker = name == "castle" and track.castle_blocked
+				or name == "aquapark" and track.aquapark_blocked or nil
+			sim.step_bot(bot, 0.05, blocker)
 			styles[bot.style_index] = true
 			if bot.state.speed > 0 then
 				minimum_speed = math.min(minimum_speed, bot.state.speed)
@@ -149,8 +151,9 @@ return function(sim, track)
 			end
 			local desired = math.atan2(-dx, dz)
 			local difference = (desired - s.yaw + math.pi) % (2 * math.pi) - math.pi
-			sim.step(s, {up = true, left = difference > 0.04, right = difference < -0.04}, 0.05,
-				name == "castle" and track.castle_blocked or nil)
+			local blocker = name == "castle" and track.castle_blocked
+				or name == "aquapark" and track.aquapark_blocked or nil
+			sim.step(s, {up = true, left = difference > 0.04, right = difference < -0.04}, 0.05, blocker)
 			assert(not s.wrong_way, name .. " warned during a forward lap")
 			steps = steps + 1
 			if not sim.on_road(s.x, s.z, s.track) then offroad = offroad + 1 end
@@ -191,6 +194,20 @@ return function(sim, track)
 	drive("monster", monster_route)
 	drive("monster", monster_route, 3)
 	drive("monster", monster_route, -3)
+	local aquapark_route = {}
+	for i = 3, #sim.tracks.aquapark.path do
+		aquapark_route[#aquapark_route + 1] = sim.tracks.aquapark.path[i]
+	end
+	aquapark_route[#aquapark_route + 1] = sim.tracks.aquapark.path[1]
+	aquapark_route[#aquapark_route + 1] = sim.tracks.aquapark.path[2]
+	drive("aquapark", aquapark_route)
+	drive("aquapark", aquapark_route, 3)
+	drive("aquapark", aquapark_route, -3)
+	local aquarium_wall = sim.new("aquapark")
+	aquarium_wall.x, aquarium_wall.z, aquarium_wall.yaw = 7, 42, 0
+	for _ = 1, 80 do sim.step(aquarium_wall, {up = true}, 0.1, track.aquapark_blocked) end
+	assert(aquarium_wall.z < 50 and not track.aquapark_blocked(aquarium_wall.x, aquarium_wall.z),
+		"kart passed through the aquarium wall")
 	assert(sim.on_lava(0, 0, sim.tracks.monster), "monster lava missing")
 	assert(not sim.on_lava(0, -42, sim.tracks.monster), "lava bridge should be full-speed road")
 	s = sim.new("monster")
@@ -226,7 +243,7 @@ return function(sim, track)
 	for _ = 1, 30 do sim.step(sliding, {up = true}, 0.05, track.castle_blocked) end
 	assert(sliding.x > 6 and sliding.z < -19 and not track.castle_blocked(sliding.x, sliding.z),
 		"kart could not slide along a castle wall")
-	for _, name in ipairs({"meadow", "dinosaur", "castle", "monster"}) do
+	for _, name in ipairs({"meadow", "dinosaur", "castle", "monster", "aquapark"}) do
 		s = sim.new(name)
 		s.x, s.yaw, s.speed = 10, math.pi / 2, 9
 		for _ = 1, 20 do sim.step(s, {up = true}, 0.05) end

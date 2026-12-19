@@ -1,11 +1,12 @@
 # Wobble Wheels
 
-A small Luanti kart-racing prototype: four drivers, four tracks, three laps,
+A small Luanti kart-racing prototype: five drivers, five tracks, three laps,
 and an optional local computer opponent. Flower Meadow crosses a river on two
 bridges; Dinosaur Valley winds through a desert with palms, mesas and large
 dinosaur spectators. Castle Circuit winds around a castle, with pigs and
 donkeys beside the road and a village in the countryside. Monster Hollow winds
-past glowing lava, lamps and friendly monsters at night.
+past glowing lava, lamps and friendly monsters at night. Aquapark Reef winds
+through a glass tunnel beneath a tropical aquarium filled with coral and fish.
 
 ## Play
 
@@ -25,9 +26,10 @@ Put this repository in your Luanti user games directory as `wooble_wheels`
 (on Linux: `~/.minetest/games/wooble_wheels`), start Luanti, select
 **Wobble Wheels**, create a new world and play it in single-player mode. Use a
 new world rather than an existing game world.
-After the world loads, choose Riley, Mittens, Knight Rowan or Moss the Monster,
-then Flower Meadow, Dinosaur Valley, Castle Circuit or Monster Hollow. Two driver slots and two track
-slots are reserved for future content.
+After the world loads, choose Riley, Mittens, Knight Rowan, Moss the Monster or
+Finn the Frog, then Flower Meadow, Dinosaur Valley, Castle Circuit, Monster
+Hollow or Aquapark Reef. One driver slot and one track slot are reserved for
+future content.
 
 - Hold **W** to accelerate. Release to slow down.
 - Hold **S** (Luanti's **Backward** key) to slow down and reverse at a limited
@@ -68,8 +70,13 @@ keyboard play alone or together on a local server. One local bot can race on
 each track; synchronized starts and touch are not implemented.
 Monster Hollow's lava is harmless, and its night sky and lighting apply only
 to players on that course; other players can still race in daylight.
+The entire Aquapark course runs through a glass tunnel, with water, coral and
+swimming fish outside. Its walls keep karts on the course. Previously generated
+Aquapark terrain is upgraded as it loads; nodes changed by players are left
+alone when they differ from the original terrain.
 
-Each track has its own background music and occasional ambient sounds. The
+Each track has background music and occasional ambient sounds; Aquapark Reef
+shares Flower Meadow's music. The
 engine plays while moving, with cues for starts, laps, finishing and driving
 the wrong way. Music plays during races; Luanti's own sound settings also
 control the overall output.
@@ -158,12 +165,17 @@ For Monster Hollow, set `ww_test_monster = true`, choose Moss for Racer1 and
 Riley for Racer2, select Monster Hollow as Racer1, then switch Racer1 to
 Flower Meadow and disconnect Racer2. This also checks the independent night
 sky and lights.
+For Aquapark Reef, set `ww_test_aquapark = true`, choose Finn for Racer1 and
+Riley for Racer2, select Aquapark Reef, change Racer1 to Riley, switch Racer1
+to Flower Meadow and disconnect Racer2. This checks the frog's seating and
+changing drivers without disturbing the other player.
 
 ## Credits and AI disclosure
 
 The cart, Riley, icon and scenery use Minetest Game assets; Knight Rowan uses
-3D Armor textures, Mittens and the pigs use Animalia models, the donkeys
-are from Mobs Andes (CC BY-SA 4.0), and the monster model is from Mobs Monster.
+3D Armor textures, Mittens, Finn, the pigs and aquarium fish use Animalia
+models, the donkeys are from Mobs Andes (CC BY-SA 4.0), and the monster model
+is from Mobs Monster.
 The dinosaur models are by WeaponGuy and Quaternius (CC0). Music by Eric Skiff
 and sound effects from Luanti mods are credited individually in the
 [asset credits](docs/ASSET_CREDITS.md) and [licenses](LICENSE.md).

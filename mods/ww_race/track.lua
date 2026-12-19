@@ -4,7 +4,9 @@ for _, name in ipairs({"road", "grass", "rail", "marker", "finish", "bridge", "r
 		"flower_rose", "flower_dandelion_yellow", "flower_geranium", "flower_viola", "flower_tulip",
 		"tree", "leaves", "jungle_tree", "jungle_leaves", "earth", "cliff", "trail", "dirt", "dry_grass",
 		"sand", "desert_sand", "shrub", "cobble", "stone_brick", "clay_brick",
-		"castle_window", "castle_banner", "dark_road", "obsidian", "lava", "mese_lamp"}) do
+		"castle_window", "castle_banner", "dark_road", "obsidian", "lava", "mese_lamp",
+		"aquarium_water", "aquarium_glass", "aquarium_frame", "coral_cyan", "coral_orange", "coral_pink",
+		"coral_green", "parasol_red", "parasol_blue"}) do
 	ids[name] = minetest.get_content_id("ww_race:" .. name)
 end
 local air = minetest.get_content_id("air")
@@ -317,8 +319,103 @@ local function monster_tile(x, y, z, def)
 	return air
 end
 
+local coral = {ids.coral_cyan, ids.coral_orange, ids.coral_pink, ids.coral_green}
+local coral_ids = {}
+for _, id in ipairs(coral) do coral_ids[id] = true end
+
+local function coral_height(x, z)
+	return 24 + math.abs(x * 13 + z * 7) % 25
+end
+
+local function aquapark_blocked(x, z)
+	return sim.curve_distance_squared(x, z, sim.tracks.aquapark) > 49
+end
+
+local function legacy_aquapark_tile(x, y, z, def, column)
+	if math.abs(x) > 66 or math.abs(z) > 62 then
+		return scenery(x, y, z, true, column)
+	end
+	local distance = column and column.distance or sim.curve_distance_squared(x, z, def)
+	if y < 0 then return ids.sand end
+	if y == 0 then
+		if distance <= 36 then
+			for i, gate in ipairs(def.gates) do
+				if x == (gate.axis == "x" and gate.value or x)
+					and z == (gate.axis == "z" and gate.value or z)
+					and math.abs((gate.other == "x" and x or z) - gate.center) <= 5 then
+					return i == #def.gates and ids.finish or ids.marker
+				end
+			end
+			return ids.road
+		end
+		return ids.sand
+	end
+	if z >= 16 then
+		if distance <= 64 then
+			if y == 7 then return ids.aquarium_glass end
+			return y > 7 and y <= 14 and ids.aquarium_water or air
+		end
+		if distance <= 81 and y <= 7 then return ids.aquarium_glass end
+		if y <= 14 then
+			local cx, cz = math.floor((x + 4) / 9) * 9, math.floor((z + 4) / 9) * 9
+			local dx, dz = math.abs(x - cx), math.abs(z - cz)
+			if distance > 144 and dx <= 1 and dz <= 1
+				and y <= (dx + dz == 0 and 3 or dx + dz == 1 and 2 or 1) then
+				return coral[(math.abs(cx / 9 + cz / 9) % #coral) + 1]
+			end
+			return ids.aquarium_water
+		end
+		return air
+	end
+	local cx, cz = math.floor((x + 6) / 12) * 12, math.floor((z + 6) / 12) * 12
+	local dx, dz = math.abs(x - cx), math.abs(z - cz)
+	if distance > 144 and (cx + cz) % 24 == 0 then
+		if dx == 0 and dz == 0 and y <= 3 then return ids.rail end
+		if dx <= 2 and dz <= 2 and y == 4 then
+			return (cx + cz) % 48 == 0 and ids.parasol_red or ids.parasol_blue
+		end
+	end
+	return air
+end
+
+local function aquapark_column(x, z, def)
+	if math.abs(x) > 66 or math.abs(z) > 62 then return {distance = math.huge} end
+	return {distance = sim.curve_distance_squared(x, z, def)}
+end
+
+local function aquapark_tile(x, y, z, def, column)
+	local distance = (column or aquapark_column(x, z, def)).distance
+	if y < 0 then return ids.sand end
+	if y == 0 then
+		if distance <= 36 then
+			for i, gate in ipairs(def.gates) do
+				if x == (gate.axis == "x" and gate.value or x)
+					and z == (gate.axis == "z" and gate.value or z)
+					and math.abs((gate.other == "x" and x or z) - gate.center) <= 5 then
+					return i == #def.gates and ids.finish or ids.marker
+				end
+			end
+			return ids.road
+		end
+		local cx, cz = math.floor((x + 4) / 9) * 9, math.floor((z + 4) / 9) * 9
+		if distance > 144 and math.abs(x - cx) <= 1 and math.abs(z - cz) <= 1 then
+			return coral[(math.abs(cx / 9 + cz / 9) % #coral) + 1]
+		end
+		return ids.sand
+	end
+	if distance <= 64 then
+		if y == 7 then return ids.aquarium_glass end
+		return y > 7 and y <= 14 and ids.aquarium_water or air
+	end
+	if distance <= 81 and y <= 7 then
+		return (y == 1 or y == 7) and ids.aquarium_frame or ids.aquarium_glass
+	end
+	return y <= 14 and ids.aquarium_water or air
+end
+
 local function course_tile(x, y, z, name, column)
 	local def = sim.tracks[name]
+	if name == "aquapark" then return aquapark_tile(x, y, z, def, column) end
 	local dinosaur = name == "dinosaur"
 	local castle = name == "castle"
 	local monster = name == "monster"
@@ -362,27 +459,102 @@ minetest.register_on_generated(function(minp, maxp)
 			local vm, emin, emax = minetest.get_mapgen_object("voxelmanip")
 			local area = VoxelArea:new({MinEdge = emin, MaxEdge = emax})
 			local data = vm:get_data()
+			local param2 = name == "aquapark" and vm:get_param2_data()
 			for z = math.max(minp.z, -112), math.min(maxp.z, 112) do
 				for x = math.max(minp.x, def.offset - 112), math.min(maxp.x, def.offset + 112) do
 					local local_x = x - def.offset
 					local column
 					local dinosaur, castle, monster = name == "dinosaur", name == "castle", name == "monster"
-					if math.abs(local_x) > (monster and 66 or (dinosaur or castle) and 62 or 45)
+					if name == "aquapark" then
+						column = aquapark_column(local_x, z, def)
+					elseif math.abs(local_x) > (monster and 66 or (dinosaur or castle) and 62 or 45)
 						or math.abs(z) > (monster and 62 or castle and 57 or dinosaur and 54 or 40) then
 						column = monster and monster_height(local_x, z)
 							or castle and castle_column(local_x, z)
 							or scenery_column(local_x, z, dinosaur)
 					end
 					for y = math.max(minp.y, -2), math.min(maxp.y, 36) do
-						data[area:index(x, y, z)] = course_tile(local_x, y, z, name, column)
+						local index = area:index(x, y, z)
+						local id = course_tile(local_x, y, z, name, column)
+						data[index] = id
+						if param2 then
+							param2[index] = y == 0 and coral_ids[id] and coral_height(local_x, z) or 0
+						end
 					end
 				end
 			end
 			vm:set_data(data)
+			if param2 then vm:set_param2_data(param2) end
 			vm:calc_lighting()
 			vm:write_to_map()
 		end
 	end
+end)
+
+local aquapark_migrations, migration_seen = {}, {}
+local migration_storage = minetest.get_mod_storage()
+minetest.register_lbm({
+	label = "Upgrade existing Aquapark Reef terrain",
+	name = "ww_race:upgrade_aquapark_v2",
+	nodenames = {"ww_race:sand", "ww_race:desert_sand", "ww_race:cliff",
+		"ww_race:road", "ww_race:marker", "ww_race:finish"},
+	run_at_every_load = true,
+	action = function(pos)
+		local offset = sim.tracks.aquapark.offset
+		if pos.y ~= 0 or math.abs(pos.x - offset) > 112 or math.abs(pos.z) > 112 then return end
+		local bx, bz = math.floor(pos.x / 16), math.floor(pos.z / 16)
+		local key = ("aquapark_v2:%d:%d"):format(bx, bz)
+		if migration_seen[key] then return end
+		migration_seen[key] = true
+		if migration_storage:get_int(key) == 0 then
+			aquapark_migrations[#aquapark_migrations + 1] = {bx = bx, bz = bz, key = key}
+		end
+	end,
+})
+
+local function upgrade_aquapark(job, minp, maxp)
+	local def = sim.tracks.aquapark
+	local vm = VoxelManip()
+	local emin, emax = vm:read_from_map(minp, maxp)
+	local area = VoxelArea:new({MinEdge = emin, MaxEdge = emax})
+	local data, param2 = vm:get_data(), vm:get_param2_data()
+	local changed = false
+	for z = minp.z, maxp.z do
+		for x = minp.x, maxp.x do
+			local local_x = x - def.offset
+			local column = aquapark_column(local_x, z, def)
+			local old_column = (math.abs(local_x) > 66 or math.abs(z) > 62)
+				and scenery_column(local_x, z, true) or column
+			for y = minp.y, maxp.y do
+				local index = area:index(x, y, z)
+				if param2[index] == 0
+					and data[index] == legacy_aquapark_tile(local_x, y, z, def, old_column) then
+					local replacement = aquapark_tile(local_x, y, z, def, column)
+					if replacement ~= data[index] then
+						data[index] = replacement
+						param2[index] = y == 0 and coral_ids[replacement] and coral_height(local_x, z) or 0
+						changed = true
+					end
+				end
+			end
+		end
+	end
+	if changed then
+		vm:set_data(data)
+		vm:set_param2_data(param2)
+		vm:write_to_map()
+	end
+	vm:close()
+	migration_storage:set_int(job.key, 1)
+end
+
+minetest.register_globalstep(function()
+	local job = table.remove(aquapark_migrations, 1)
+	if not job then return end
+	local offset = sim.tracks.aquapark.offset
+	local minp = {x = math.max(job.bx * 16, offset - 112), y = -2, z = math.max(job.bz * 16, -112)}
+	local maxp = {x = math.min(job.bx * 16 + 15, offset + 112), y = 36, z = math.min(job.bz * 16 + 15, 112)}
+	upgrade_aquapark(job, minp, maxp)
 end)
 
 local surrounding_dinosaurs = {
@@ -411,6 +583,26 @@ local monster_spectators = {
 	{name = "monster_spectator", x = 12, z = 27, y = 1, size = 8, yaw = 3.1},
 	{name = "monster_spectator", x = -25, z = 3, y = 1, size = 10, yaw = -1.5},
 }
+
+local aquapark_fish = {}
+local fish_species = {"clownfish", "blue_tang", "angelfish"}
+local aquapark_curve = sim.tracks.aquapark.curve
+for i = 1, #aquapark_curve, 10 do
+	local point, next_point = aquapark_curve[i], aquapark_curve[i % #aquapark_curve + 1]
+	local dx, dz = next_point.x - point.x, next_point.z - point.z
+	local length = math.sqrt(dx * dx + dz * dz)
+	for _, side in ipairs({-1, 1}) do
+		local x = math.floor(point.x - side * dz / length * 13 + 0.5)
+		local z = math.floor(point.z + side * dx / length * 13 + 0.5)
+		if sim.curve_distance_squared(x, z, sim.tracks.aquapark) > 144 then
+			aquapark_fish[#aquapark_fish + 1] = {
+				name = fish_species[(#aquapark_fish % #fish_species) + 1],
+				x = x, z = z, y = 4 + (#aquapark_fish % 3), size = 45,
+				yaw = math.atan2(-dx, dz),
+			}
+		end
+	end
+end
 
 local function place_arrows(name)
 	local def = sim.tracks[name]
@@ -500,6 +692,7 @@ return {tile = tile, course_tile = course_tile, hill_height = hill_height,
 	desert_height = desert_height, surrounding_dinosaurs = surrounding_dinosaurs,
 	castle_animals = castle_animals, castle_blocked = castle_blocked,
 	monster_lamps = monster_lamps, monster_spectators = monster_spectators,
+	aquapark_fish = aquapark_fish, aquapark_blocked = aquapark_blocked,
 	restore_dirt_mark = restore_dirt_mark,
 	place_arrows = place_arrows, mark_grass_as_dirt = mark_grass_as_dirt}
 end
