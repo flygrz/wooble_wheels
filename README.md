@@ -2,10 +2,11 @@
 
 A small Luanti kart-racing prototype: four drivers, four tracks, three laps,
 and an optional local computer opponent. Flower Meadow crosses a river on two
-bridges; Dinosaur Valley winds through a desert with palms, mesas and large,
-friendly prehistoric spectators; Castle Circuit winds around a castle, with
-pigs and donkeys beside the road and a village in the countryside. Monster
-Hollow winds past glowing lava, lamps and friendly monsters at night.
+bridges; Dinosaur Valley winds through a desert with palms and mesas.
+Its dinosaur spectators are temporarily invisible placeholders. Castle Circuit
+winds around a castle, with pigs and donkeys beside the road and a village in
+the countryside. Monster Hollow winds past glowing lava, lamps and friendly
+monsters at night.
 
 ## Play
 
