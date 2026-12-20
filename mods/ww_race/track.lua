@@ -1,6 +1,6 @@
 return function(sim)
 local ids = {}
-for _, name in ipairs({"road", "grass", "rail", "marker", "finish", "bridge", "river",
+for _, name in ipairs({"road", "grass", "rail", "marker", "finish", "bridge", "river", "oil",
 		"flower_rose", "flower_dandelion_yellow", "flower_geranium", "flower_viola", "flower_tulip",
 		"tree", "leaves", "jungle_tree", "jungle_leaves", "earth", "cliff", "trail", "dirt", "dry_grass",
 		"sand", "desert_sand", "shrub", "cobble", "stone_brick", "clay_brick",
@@ -30,6 +30,8 @@ local function tile(x, y, z)
 				return ids.marker
 			elseif x == 0 and z >= -27 and z <= -17 then
 				return ids.finish
+			elseif sim.on_oil(x, z, sim.tracks.meadow) then
+				return ids.oil
 			end
 			return river and ids.bridge or ids.road
 		end

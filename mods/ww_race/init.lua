@@ -15,6 +15,7 @@ end
 node("grass", "Grass", "default_grass.png")
 node("dirt", "Dirt track", "default_dirt.png")
 node("road", "Road", "default_stone.png")
+node("oil", "Oil slick", "default_coal_block.png^[colorize:#211b2b:150")
 node("rail", "Guardrail", "default_wood.png")
 node("marker", "Checkpoint", "default_steel_block.png^[colorize:#ffd43b:110")
 node("finish", "Finish line", "default_steel_block.png")
@@ -437,8 +438,17 @@ local function hud_text(state, rank, racers)
 		return ("FINISH!  %.1f seconds\nPLACE %d / %d\nPress E to race again")
 			:format(state.elapsed, rank, racers)
 	end
-	return ("LAP %d / 3   |   %.1f s\nPLACE %d / %d   |   Next: %s\nW: go   A / D: steer   E: restart (defaults)")
+	if state.phase == "paused" then
+		return "PAUSED\nPress Z to resume\nE: restart   /recover: return to track"
+	end
+	return ("LAP %d / 3   |   %.1f s\nPLACE %d / %d   |   Next: %s\nW: go   A / D: steer   Z: pause   E: restart")
 		:format(state.lap, state.elapsed, rank, racers, state.track.gates[state.gate].label)
+end
+
+local function kart_rotation(state)
+	local wobble = state.wobble_time or 0
+	local roll = wobble > 0 and math.sin((0.7 - wobble) * 18) * 0.12 or 0
+	return {x = 0, y = state.yaw, z = roll}
 end
 
 local function reset(player, session)
@@ -446,12 +456,14 @@ local function reset(player, session)
 	session.state = sim.new(session.track_name)
 	local state = session.state
 	state.z = state.z + session.lane
+	state.last_safe = {x = state.x, z = state.z, yaw = state.yaw}
 	session.surface = sim.surface_at(state.x, state.z, state.track)
 	session.kart:set_pos({x = state.x + state.track.offset, y = 1.1, z = state.z})
 	session.kart:set_yaw(state.yaw)
 	player:set_look_horizontal(state.yaw)
 	player:hud_change(session.hud, "text", hud_text(state, session.rank, session.racers))
 	player:hud_change(session.warning, "text", "")
+	session.warning_text = ""
 	local gate = state.track.gates[state.gate]
 	player:hud_change(session.waypoint, "world_pos",
 		{x = state.track.offset + (gate.axis == "x" and gate.value or gate.center), y = 3,
@@ -478,8 +490,8 @@ local function movement_blocker(name, state, track_name)
 		if not other then return false end
 		state.collision_pending = true
 		other.state.collision_pending = true
-		if name ~= "~local_bot" then audio.collision(name) end
-		if other.name then audio.collision(other.name) end
+		if name ~= "~local_bot" and state.phase == "racing" then audio.collision(name) end
+		if other.name and other.state.phase == "racing" then audio.collision(other.name) end
 		return true, "kart"
 	end
 end
@@ -499,6 +511,7 @@ local function start(player, track_name)
 		if not occupied[candidate] then lane = candidate break end
 	end
 	state.z = state.z + lane
+	state.last_safe = {x = state.x, z = state.z, yaw = state.yaw}
 	local kart = minetest.add_entity({x = state.x + state.track.offset, y = 1.1, z = state.z}, "ww_race:kart")
 	if not kart then
 		minetest.log("error", "[ww_race] Could not create kart for " .. name)
@@ -506,7 +519,8 @@ local function start(player, track_name)
 		return
 	end
 	local session = {kart = kart, parts = {}, track_name = track_name, lane = lane,
-		state = state, restart_down = false, surface = sim.surface_at(state.x, state.z, state.track),
+		state = state, restart_down = false,
+		surface = sim.surface_at(state.x, state.z, state.track),
 		surface_effect_time = 0, dirt_mark_time = 0, rank = 1, racers = 1,
 		hud_flags = player:hud_get_flags()}
 	players[name] = session
@@ -695,6 +709,7 @@ local function continue_joining(player)
 end
 
 minetest.register_on_joinplayer(function(player)
+	if not race_host then race_host = player:get_player_name() end
 	player:override_day_night_ratio(1)
 	player:set_physics_override({gravity = 0, speed = 0, jump = 0})
 	show_drivers(player)
@@ -794,6 +809,30 @@ minetest.register_chatcommand("audio", {
 	end,
 })
 
+minetest.register_chatcommand("pause", {
+	description = "Pause or resume your race",
+	func = function(name)
+		local session = players[name]
+		if not session then return false, "Start a race before pausing." end
+		local paused = sim.toggle_pause(session.state)
+		if paused == nil then return false, "A finished race cannot be paused." end
+		return true, paused and "Race paused." or "Race resumed."
+	end,
+})
+
+minetest.register_chatcommand("recover", {
+	description = "Return your kart to its last safe track position",
+	func = function(name)
+		local session = players[name]
+		if not session then return false, "Start a race before recovering." end
+		if not sim.recover(session.state) then
+			return false, "A finished race cannot be recovered."
+		end
+		session.surface = sim.surface_at(session.state.x, session.state.z, session.state.track)
+		return true, "Kart recovered. Lap and race time are unchanged."
+	end,
+})
+
 minetest.register_on_leaveplayer(function(player)
 	local name = player:get_player_name()
 	joining[name] = nil
@@ -835,6 +874,14 @@ local function surface_effect(name, session, state, surface, previous_surface, d
 			add_track_particle(name, {x = rear_x, y = 1.1, z = rear_z},
 				{x = i * 1.4, y = 2.5 + math.abs(i) * 0.5, z = -i * 1.2},
 				"default_lava.png", 0.45, 1.2, 12)
+		end
+		return
+	end
+	if surface == "oil" and previous_surface ~= "oil" then
+		for i = -1, 1 do
+			add_track_particle(name, {x = world_x, y = 0.25, z = world_z},
+				{x = i * 0.7, y = 0.8, z = -i * 0.4},
+				"default_coal_block.png", 0.35, 0.6)
 		end
 		return
 	end
@@ -885,6 +932,10 @@ minetest.register_globalstep(function(dt)
 			local controls = player:get_player_control()
 			if controls.aux1 and not session.restart_down then reset(player, session) end
 			session.restart_down = controls.aux1
+			if controls.zoom and not session.pause_down then
+				sim.toggle_pause(session.state)
+			end
+			session.pause_down = controls.zoom
 			local previous_gate = session.state.gate
 			local previous_lap = session.state.lap
 			local was_finished = session.state.finished
@@ -899,13 +950,19 @@ minetest.register_globalstep(function(dt)
 				lap = previous_lap, finished = was_finished, wrong_way = was_wrong_way,
 				surface = previous_surface,
 			}, dt)
-			surface_effect(name, session, state, surface, previous_surface, dt)
+			if state.phase ~= "paused" then
+				surface_effect(name, session, state, surface, previous_surface, dt)
+			end
 			session.surface = surface
 			session.kart:set_pos({x = state.x + state.track.offset, y = 1.1, z = state.z})
-			session.kart:set_yaw(state.yaw)
+			session.kart:set_rotation(kart_rotation(state))
 			player:set_look_horizontal(state.yaw)
-			if state.wrong_way ~= was_wrong_way then
-				player:hud_change(session.warning, "text", state.wrong_way and "WRONG WAY!\nTurn around" or "")
+			local warning = state.wrong_way and "WRONG WAY!\nTurn around"
+				or (state.wobble_time or 0) > 0 and "BUMP!"
+				or (state.oil_time or 0) > 0 and "SLIPPERY!" or ""
+			if warning ~= session.warning_text then
+				session.warning_text = warning
+				player:hud_change(session.warning, "text", warning)
 			end
 			if state.gate ~= previous_gate or state.finished ~= was_finished then
 				local gate = state.track.gates[state.gate]
@@ -921,7 +978,7 @@ minetest.register_globalstep(function(dt)
 		bot.kart:set_pos({
 			x = bot.state.x + bot.state.track.offset, y = 1.1, z = bot.state.z,
 		})
-		bot.kart:set_yaw(bot.state.yaw)
+		bot.kart:set_rotation(kart_rotation(bot.state))
 	end
 	local racer_states = {}
 	for _, session in pairs(players) do racer_states[#racer_states + 1] = session.state end
@@ -931,7 +988,8 @@ minetest.register_globalstep(function(dt)
 	for name, session in pairs(players) do
 		local player = minetest.get_player_by_name(name)
 		if player then
-			player:hud_change(session.hud, "text", hud_text(session.state, session.rank, session.racers))
+			player:hud_change(session.hud, "text",
+				hud_text(session.state, session.rank, session.racers))
 		end
 	end
 	scenery_timer = scenery_timer + dt

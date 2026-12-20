@@ -23,7 +23,7 @@ to reproduce.
 - Forgiving arcade driving without brakes, weapons, or an intricate vehicle
   simulation.
 - Three-lap short tracks, six drivers, six environments, rankings, minimap,
-  rear-view mirror, and configurable audio.
+  a camera-view switch for looking behind, and configurable audio.
 - Two independent game instances on one computer by giving each instance its
   own bind, config, port, save, and world data.
 
@@ -39,9 +39,9 @@ to reproduce.
   behavior require real-device and child playtesting.
 - Reusing Minetest/Luanti assets is only safe when each file's origin and
   license are recorded and its license permits the intended redistribution.
-- A rear-view mirror is potentially expensive and complicated in Luanti.
-  A first implementation should therefore be optional and may use a separate,
-  reduced-complexity scene or update at a lower rate.
+- A rendered rear-view mirror is potentially expensive and complicated in
+  Luanti. The 180-degree camera-view switch provides a lightweight way to look
+  behind without a separate mirror render.
 - Polished 3D assets, music, six complete tracks, and broad input support are
   the largest production costs.
 - ContentDB acceptance is a release gate. AI use must be disclosed accurately;
@@ -63,7 +63,7 @@ creating all six tracks or importing a large amount of art.
   separate brake or shooting mechanics.
 - Keyboard support for WASD and arrows, including a slow reverse gear.
 - Gamepad support through Luanti 5.17 or newer input mapping, including one
-  real-device-validated model for the keyboard-plus-gamepad setup.
+  real-device-validated 8BitDo controller for the keyboard-plus-gamepad setup.
 - Touch controls sized for small screens, with optional left/right steering
   and a prominent accelerate control.
 - Six selectable drivers with fixed, original names and clearly different
@@ -71,7 +71,7 @@ creating all six tracks or importing a large amount of art.
 - Six short tracks with distinct, family-friendly themes.
 - Exactly three laps per race unless a later user-tested setting is required.
 - A live finishing order and visible progress.
-- Optional minimap and rear-view mirror.
+- Optional minimap and a camera-view switch for looking behind.
 - Forgiving kart contact: only a short slowdown and/or wobble, never
   large penalties or race-ending collisions.
 
@@ -123,7 +123,7 @@ wooble_wheels/
       ww_race/          # checkpoints, laps, rankings, finish/restart
       ww_tracks/        # track definitions, entities, spawn points
       ww_drivers/       # six predefined driver definitions and models
-      ww_ui/            # menus, HUD, minimap, rear view, touch controls
+      ww_ui/            # menus, HUD, minimap, camera view, touch controls
       ww_audio/         # music/effects routing and volume handling
       ww_assets/        # original project assets and provenance metadata
       ww_test/          # unit tests and test-only fixtures
@@ -284,15 +284,16 @@ a passing baseline CI/license check.
 
 **Completion record:** Linux desktop is the initial supported target, with
 Luanti 5.17 or newer, to use its initial built-in gamepad support. The
-temporary-world runner and physical gamepad behavior must be revalidated on
-the upgraded runtime. Asset-credit coverage passes locally and is enforced by
-the policy workflow. VS Code tasks and contributor guidance document both
-checks.
+keyboard-plus-8BitDo controller setup has been manually verified. Revalidate
+physical gamepad behavior after Luanti runtime upgrades. Asset-credit coverage
+passes locally and is enforced by the policy workflow. VS Code tasks and
+contributor guidance document both checks.
 
-### M1 — Driving vertical slice
+### M1 — Driving vertical slice (complete)
 
-- Implement one original kart rig and six movement settings.
-- Add steering, acceleration, grass/water, collision wobble, and recovery.
+- Implement one playable kart rig with shared movement settings.
+- Add steering, acceleration, grass/water slowdown, collision slowdown, and
+  bounded track movement.
 - Add keyboard/controller input. Touch controls are deferred for now.
 - Add one compact test track, three checkpoints, three laps, ranking, and
   restart.
@@ -301,22 +302,23 @@ checks.
 **Exit criterion:** a complete three-lap race is easy to enter, understand,
 finish, and restart using keyboard and controller. Touch is deferred.
 
-**Status check:** deterministic steering, acceleration, off-road slowdown,
-ordered checkpoints, three-lap completion, restart, and several playable
-tracks are implemented. Grass now leaves dirt marks, water produces splashes,
-and entering harmless lava produces a brief visual/audio cue. M1 remains
-incomplete: the planned six movement settings, original kart rig, and
-collision wobble/recovery flow are not yet implemented or validated. Live
-ranking now compares racers on the same track. Controller input can use
-Luanti's configurable controls, but device-specific controller testing
-remains outstanding.
+**Completion record:** the playable vertical slice is complete. It includes a
+kart rig with credited placeholder media and custom attached details,
+deterministic steering and acceleration, terrain slowdown, forgiving contact,
+bounded track movement, ordered checkpoints, three-lap completion, ranking,
+and restart across the playable tracks. Tests cover driving, track progress,
+and bot completion. Luanti's configurable controls provide keyboard and
+controller input. Manual keyboard-plus-8BitDo controller validation is
+complete.
 
-### M2 — Race system and HUD
+### M2 — Race system and HUD (complete)
 
-- Add start countdown, finish order, and pause; driver selection and track
-  selection are implemented.
-- Add optional minimap (implemented; toggle with Luanti's minimap key) and a
-  prototype rear-view mirror.
+- Add finish order and pause; driver and track selection are implemented.
+- Start each player's race immediately after they join the track; late joiners
+  must not interrupt races already in progress.
+- Add optional minimap (implemented; toggle with Luanti's minimap key) and
+  support looking behind by cycling to the 180-degree camera view. A separate
+  rear-view mirror is not needed.
 - Add local bots or recorded trajectories for visual race validation (a local
   bot is available with `/bot`).
 - Add configurable music/effects audio buses.
@@ -330,12 +332,18 @@ splash effects, and live same-track ranking/finish order are implemented.
 `/bot` adds or removes one local bot per track; it varies its racing line and
 pace and completes three laps on each current track in deterministic tests.
 Racers block one another, slow briefly on contact, and play a short audio cue.
-Bots use distinct random names above their karts. The first racer to select a
-track controls the open course; later joiners choose a driver and join it.
-Start countdown, a dedicated pause flow, rear-view mirror, oil effects, and
-collision wobble are still missing. Recovery, abandoned-race, and pause-state
-behavior still need testing; the existing Escape pause only pauses a
-single-player Luanti client.
+Bots use distinct random names above their karts. The first player to join is
+the race host and selects the open course; later joiners choose a driver and
+join it. Each player's race starts immediately upon joining, and restarting
+only resets that player's race. Z (Zoom) or `/pause` pauses and resumes that
+player's race while others continue. `/recover`
+returns a kart to its last safe track position without changing lap or elapsed
+time. The Flower Meadow oil slick reduces steering grip and displays a
+warning; collisions slow and visibly wobble karts. Leaving players already
+have their race objects cleaned up and the host role handed to a remaining
+racer. Deterministic tests cover immediate race starts, pause, recovery, oil,
+and collision behavior. Manual multiplayer pause/recovery acceptance is
+complete. The front-facing 180-degree camera view replaces the planned mirror.
 
 ### M3 — Complete content
 
@@ -354,7 +362,7 @@ uses only approved, documented media.
 
 - Add two-instance launch helpers and documentation.
 - Validate controller reconnect and focus behavior.
-- Profile six-driver races and tune the rear-view mirror/minimap.
+- Profile six-driver races and tune the camera-view switch/minimap.
 - Validate touch and multiple UI scales/aspect ratios.
 - Complete reduced-motion, high-contrast, and volume options.
 
@@ -383,7 +391,8 @@ The first public release is complete only when:
 - races are three laps and cannot be invalidated by simple checkpoint abuse;
 - keyboard play and the keyboard-plus-gamepad two-instance setup work on
   Luanti 5.17 or newer; touch remains deferred;
-- minimap and rear-view mirror can each be enabled or disabled;
+- the minimap can be enabled or disabled, and players can switch to a
+  180-degree camera view to look behind;
 - collision and terrain behavior are forgiving and tested;
 - music and effects volumes can be configured independently;
 - a race, pause, restart, and finish flow works without errors;
@@ -413,7 +422,7 @@ resolved before their dependent milestones:
    local human-driven timing/ranking at first?
 6. Should the two-instance experience be networked through local Luanti
    multiplayer, or is independent single-player play sufficient?
-7. What minimum hardware/performance target should guide mirror and map
+7. What minimum hardware/performance target should guide camera and map
    rendering?
 8. Is the preferred repository/license model for original code MIT,
    LGPL-2.1-or-later, or another OSI-approved license?

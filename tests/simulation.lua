@@ -25,6 +25,35 @@ return function(sim, track)
 	s = sim.new()
 	assert(s.lap == 1 and s.gate == 1 and not s.finished and s.elapsed == 0,
 		"restart did not reset the race")
+	assert(s.phase == "racing", "new racer was not ready to drive immediately")
+	sim.step(s, {up = true}, 0.05)
+	assert(s.elapsed > 0 and s.speed > 0, "race did not begin immediately")
+	local paused = sim.new()
+	paused.speed = 3
+	assert(sim.toggle_pause(paused) and paused.phase == "paused", "race did not pause")
+	local paused_x, paused_elapsed = paused.x, paused.elapsed
+	sim.step(paused, {up = true}, 1)
+	assert(paused.x == paused_x and paused.elapsed == paused_elapsed and paused.speed == 3,
+		"paused race continued moving or timing")
+	paused.collision_pending = true
+	sim.slow_collisions({paused}, 0.1)
+	assert(paused.speed == 3 and not paused.collision_pending,
+		"paused racer was affected by a collision")
+	assert(sim.toggle_pause(paused) == false and paused.phase == "racing",
+		"race did not resume")
+	sim.step(paused, {up = true}, 0.05)
+	assert(paused.elapsed > paused_elapsed and paused.speed > 3, "race did not advance after resuming")
+	local recovering = sim.new()
+	recovering.last_safe = {x = 10, z = -22, yaw = 0.25}
+	recovering.x, recovering.z, recovering.yaw, recovering.speed = 30, 0, 1, 8
+	recovering.lap, recovering.gate, recovering.elapsed = 2, 3, 42
+	recovering.wrong_way, recovering.wrong_way_time = true, 2
+	assert(sim.recover(recovering), "kart recovery failed")
+	assert(recovering.x == 10 and recovering.z == -22 and recovering.yaw == 0.25
+		and recovering.speed == 0 and not recovering.wrong_way and recovering.wrong_way_time == 0,
+		"recovery did not restore the last safe position and clear temporary effects")
+	assert(recovering.lap == 2 and recovering.gate == 3 and recovering.elapsed == 42,
+		"recovery changed race progress")
 	for _ = 1, 40 do sim.step(s, {up = true}, 0.05) end
 	assert(s.speed > 0 and s.speed <= 9 and s.x > -5, "road acceleration failed")
 	local reverse = sim.new()
@@ -53,6 +82,7 @@ return function(sim, track)
 	sim.slow_collisions({reverse_collision}, 0.1)
 	assert(reverse_collision.speed < 0 and reverse_collision.speed > -3,
 		"collision did not slow a reversing kart")
+	assert(reverse_collision.wobble_time > 0, "collision did not trigger wobble feedback")
 	local yaw = s.yaw
 	sim.step(s, {up = true, left = true}, 0.1)
 	assert(s.yaw > yaw, "left steering failed")
@@ -69,6 +99,16 @@ return function(sim, track)
 		"bridge did not count as road")
 	assert(sim.surface_at(0, -22) == "road" and sim.surface_at(0, 0) == "water",
 		"meadow surface classification failed")
+	assert(sim.on_oil(14, -22) and sim.surface_at(14, -22) == "oil",
+		"oil slick was not classified on the road")
+	local oily = sim.new()
+	oily.x, oily.z, oily.yaw, oily.speed = 14, -22, 0, 3
+	sim.step(oily, {left = true}, 0.05)
+	assert(oily.oil_time > 0 and oily.yaw > 0 and oily.yaw < 0.05,
+		"oil slick did not reduce steering grip")
+	oily.x, oily.z, oily.speed = 20, -22, 0
+	for _ = 1, 25 do sim.step(oily, {}, 0.05) end
+	assert(oily.oil_time == 0, "oil feedback did not expire after leaving the slick")
 	assert(sim.surface_at(0, 0, sim.tracks.castle) == "grass"
 		and sim.surface_at(0, 0, sim.tracks.dinosaur) == "sand"
 		and sim.surface_at(0, 0, sim.tracks.monster) == "lava",

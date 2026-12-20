@@ -11,6 +11,7 @@ sim.gates = {
 sim.tracks = {
 	meadow = {offset = 512, start_z = -22, outer_x = 35, outer_z = 27, surface = "road",
 		inner_x = 25, inner_z = 17, gates = sim.gates, water = true,
+		oil_patches = {{x = 14, z = -22, radius = 2.4}},
 		direction_path = {
 			{x = -30, z = -22}, {x = 30, z = -22},
 			{x = 30, z = 22}, {x = -30, z = 22},
@@ -130,8 +131,31 @@ end
 function sim.new(track_name)
 	local track = sim.tracks[track_name or "meadow"]
 	assert(track, "unknown track")
-	return {x = -5, z = track.start_z, yaw = -math.pi / 2, speed = 0, track = track,
-		lap = 1, gate = 1, elapsed = 0, finished = false, wrong_way = false, wrong_way_time = 0}
+	local state = {x = -5, z = track.start_z, yaw = -math.pi / 2, speed = 0, track = track,
+		lap = 1, gate = 1, elapsed = 0, phase = "racing",
+		finished = false, wrong_way = false, wrong_way_time = 0}
+	state.last_safe = {x = state.x, z = state.z, yaw = state.yaw}
+	return state
+end
+
+function sim.toggle_pause(state)
+	if state.finished then return nil end
+	if state.phase == "paused" then
+		state.phase, state.paused_phase = state.paused_phase, nil
+		return false
+	end
+	if state.phase ~= "racing" then return nil end
+	state.phase, state.paused_phase = "paused", state.phase
+	return true
+end
+
+function sim.recover(state)
+	if state.finished or not state.last_safe then return false end
+	local safe = state.last_safe
+	state.x, state.z, state.yaw = safe.x, safe.z, safe.yaw
+	state.speed, state.wrong_way, state.wrong_way_time = 0, false, 0
+	state.oil_time, state.wobble_time, state.collision_pending = 0, 0, nil
+	return true
 end
 
 local function segment_distance(x, z, a, b)
@@ -189,9 +213,24 @@ function sim.on_lava(x, z, track)
 		and not sim.on_road(x, z, track)
 end
 
+local function in_oil_patch(x, z, track)
+	for _, patch in ipairs(track.oil_patches or {}) do
+		local dx, dz = x - patch.x, z - patch.z
+		if dx * dx + dz * dz <= patch.radius * patch.radius then return true end
+	end
+	return false
+end
+
+function sim.on_oil(x, z, track)
+	track = track or sim.tracks.meadow
+	return sim.on_road(x, z, track) and in_oil_patch(x, z, track)
+end
+
 function sim.surface_at(x, z, track)
 	track = track or sim.tracks.meadow
-	if sim.on_road(x, z, track) then return "road" end
+	if sim.on_road(x, z, track) then
+		return in_oil_patch(x, z, track) and "oil" or "road"
+	end
 	if sim.on_water(x, z, track) then return "water" end
 	if sim.on_lava(x, z, track) then return "lava" end
 	if track == sim.tracks.dinosaur or track == sim.tracks.aquapark then return "sand" end
@@ -282,6 +321,7 @@ local bot_routes = {
 function sim.new_bot(track_name, lane, route_index)
 	local state = sim.new(track_name)
 	state.z = state.z + (lane or 0)
+	state.last_safe = {x = state.x, z = state.z, yaw = state.yaw}
 	route_index = route_index or math.random(#bot_routes)
 	assert(bot_routes[route_index], "unknown bot route")
 	local route = state.track.curve or state.track.direction_path
@@ -364,21 +404,28 @@ end
 
 function sim.slow_collisions(states, dt)
 	for _, state in ipairs(states) do
-		if state.collision_pending then
+		if state.phase ~= "racing" then
+			state.collision_pending = nil
+		elseif state.collision_pending then
 			local direction = state.speed < 0 and -1 or 1
 			state.speed = direction * math.max(0, math.abs(state.speed) - 12 * dt)
+			state.wobble_time = math.max(state.wobble_time or 0, 0.7)
 			state.collision_pending = nil
 		end
 	end
 end
 
 function sim.step(state, controls, dt, is_blocked)
-	if state.finished then return end
+	if state.finished or state.phase ~= "racing" then return end
 	state.elapsed = state.elapsed + dt
+	state.wobble_time = math.max(0, (state.wobble_time or 0) - dt)
+	state.oil_time = math.max(0, (state.oil_time or 0) - dt)
 	-- Large server stalls must not move a kart through a checkpoint or barrier.
 	local remaining = math.min(dt, 0.25)
 	while remaining > 0 and not state.finished do
 		local step = math.min(remaining, 0.05)
+		local on_oil = sim.on_oil(state.x, state.z, state.track)
+		if on_oil then state.oil_time = 1 end
 		remaining = remaining - step
 		local limit = sim.on_road(state.x, state.z, state.track) and 9
 			or ((sim.on_water(state.x, state.z, state.track)
@@ -400,7 +447,7 @@ function sim.step(state, controls, dt, is_blocked)
 		end
 		local steer = (controls.left and 1 or 0) - (controls.right and 1 or 0)
 		state.yaw = state.yaw + steer * 1.65 * math.min(state.speed / 3, 1) * step
-			* (controls.steering_scale or 1)
+			* (controls.steering_scale or 1) * (on_oil and 0.45 or state.oil_time > 0 and 0.75 or 1)
 		local old = {x = state.x, z = state.z}
 		local next_x = math.max(-state.track.outer_x, math.min(state.track.outer_x,
 			state.x - math.sin(state.yaw) * state.speed * step))
@@ -425,6 +472,9 @@ function sim.step(state, controls, dt, is_blocked)
 			state.x, state.z = next_x, next_z
 		end
 		sim.advance(state, old, state)
+		if sim.on_road(state.x, state.z, state.track) then
+			state.last_safe = {x = state.x, z = state.z, yaw = state.yaw}
+		end
 		local dx, dz = state.x - old.x, state.z - old.z
 		local distance = math.sqrt(dx * dx + dz * dz)
 		if not state.finished and distance > step and sim.on_road(state.x, state.z, state.track) then

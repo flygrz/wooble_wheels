@@ -35,16 +35,23 @@ future content.
 - Hold **S** (Luanti's **Backward** key) to slow down and reverse at a limited
   speed; holding W and S together cancels the throttle.
 - Use **A/D** to steer.
+- Your race starts as soon as you enter the track. Each player starts
+  independently, so late joiners can begin without interrupting other racers.
 - The race starts in rear-facing third-person view. Press **C** (Luanti's
-  default camera key) to cycle camera modes, including the front-facing view.
+  default camera key) to cycle camera modes, including the front-facing,
+  180-degree view.
 - Follow the yellow `NEXT` marker through the checkpoint stripes in order.
   Cross the silver finish stripe to complete each lap.
 - Follow the painted arrows. A **WRONG WAY!** warning appears if you drive
   against the course direction; turn around to continue.
 - Press **E** (the Luanti auxiliary key) to restart the race at any time.
+- Press **Z** (Luanti's default **Zoom** key) to pause or resume your race.
+  Other players continue racing. You can also type **/pause** in chat.
 - Press **V** (the default **Toggle minimap** key) to show or hide the minimap.
 - Type **/tracks** in chat to choose a different course (race host only).
 - Type **/drivers** in chat to change your driver without restarting.
+- Type **/recover** to return to your last safe track position without
+  resetting your lap or race time.
 - Type **/bot** during a race to add or remove a local bot on that track. It
   has a random name above its blue kart, a monster driver, varied cornering,
   changing pace, and randomly selects one of six distinct racing routes when
@@ -57,7 +64,8 @@ future content.
 These are Luanti's default key bindings. For arrow keys or a controller, map
 the desired inputs to **Forward**, **Backward**, **Left**, and **Right** in
 Luanti's Controls settings. Controller bindings depend on the device and
-platform.
+platform. Map a controller button to **Zoom** to pause or resume from the
+controller.
 Luanti 5.17 adds built-in gamepad controls for gameplay, but gamepads cannot
 navigate menus; use a keyboard for menus.
 
@@ -76,13 +84,18 @@ Restart Luanti afterward. This step is only needed for the Snap package.
 Driving on grass, desert sand, in the river or in lava slows the kart. Grass
 blocks crossed by karts become dirt and revert to grass when their map blocks
 are loaded again, including after a world restart. Water kicks up splashes,
-and entering lava gives a brief harmless spark-and-bubble effect.
+and entering lava gives a brief harmless spark-and-bubble effect. Flower
+Meadow has a visible oil slick: steering grip is reduced briefly, with a
+`SLIPPERY!` warning.
 The bridges are full-speed road. The outer boundary keeps the kart on the
-course; restart if you want to return to the start. Race progress and time
-are local to each player and reset on reconnect. Castle walls and towers
+course; use **/recover** if you get stuck, or restart if you want to return to
+the start. Recovery preserves your lap and time. Race progress and time are
+local to each player and reset on reconnect. Castle walls and towers
 block karts, while their gateways remain open. This prototype supports
 keyboard play alone or together on a local server. One local bot can race on
-each track; synchronized starts and touch are not implemented.
+each track; each player starts their race immediately and can restart without
+resetting other racers. Touch is not implemented. Collisions briefly
+slow and wobble karts, with a `BUMP!` warning.
 Monster Hollow's lava is harmless, and its night sky and lighting apply only
 to players on that course; other players can still race in daylight.
 The entire Aquapark course runs through a glass tunnel, with water, coral and
@@ -137,13 +150,15 @@ luanti --go --address 127.0.0.1 --port 31001 --name Racer2 \
   --config "$HOME/wobble-clients/player2.conf"
 ```
 
-The first player to choose a track becomes race host and chooses the course.
-Later players select a driver and automatically join the host's open track;
-they are not shown track selection. If the host leaves, another racer takes
-over. Existing races remain independent if the host later changes tracks. The
-HUD ranks human racers and the optional bot on the same track; starts, laps,
-restarts and timers remain independent. Karts block one another, slow down
-briefly on contact, and play a short cue. By default, each Luanti client clears
+The first player to join becomes race host and chooses the course. Later
+players select a driver and automatically join the host's open track; they
+are not shown track selection. If the host leaves, another racer takes over.
+Existing races remain independent if the host later changes tracks. The HUD
+ranks human racers and the optional bot on the same track. Each player starts
+immediately after joining and can restart their own race without changing
+other players' laps or timers. Karts block one another, slow down briefly on
+contact, and play a short cue. By default,
+each Luanti client clears
 input when it loses focus. With `allow_background_input` enabled for player2,
 that client continues processing gamepad input while another window is focused.
 Stop the server with Ctrl+C when finished.

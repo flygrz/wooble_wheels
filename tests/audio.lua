@@ -40,6 +40,10 @@ return function(create_audio)
 	audio.step("one", moving, idle, 0.1)
 	audio.step("one", moving, moving, 0.1)
 	assert(count("one", "ww_engine") == 1 and count("two", "ww_engine") == 0)
+	local paused = {speed = 2, lap = 1, finished = false, wrong_way = false, phase = "paused"}
+	audio.step("one", paused, moving, 0.1)
+	assert(count("one", "ww_engine") == 0 and count("one", "ww_music_meadow") == 1,
+		"pausing did not stop the engine while keeping race music")
 	local lava = {speed = 2, lap = 1, finished = false, wrong_way = false, surface = "lava"}
 	local road = {speed = 2, lap = 1, finished = false, wrong_way = false, surface = "road"}
 	audio.step("one", lava, road, 0.1)

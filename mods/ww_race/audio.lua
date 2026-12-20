@@ -70,6 +70,10 @@ return function(api, storage)
 	function audio.step(name, state, previous, dt)
 		local session = active[name]
 		if not session then return end
+		if state.phase == "paused" then
+			stop_handle(session, "engine")
+			return
+		end
 		session.collision_cooldown = math.max(0, session.collision_cooldown - dt)
 		local level = volume(name, "effects")
 		if state.finished or state.speed < 0.3 or level == 0 then
