@@ -5,7 +5,7 @@ and an optional local computer opponent. Flower Meadow crosses a river on two
 bridges; Dinosaur Valley winds through a desert with palms, mesas and large
 dinosaur spectators. Castle Circuit winds around a castle, with pigs and
 donkeys beside the road and a village in the countryside. Monster Hollow winds
-past glowing lava, lamps and friendly monsters at night. Aquapark Reef winds
+past glowing purple water, lamps and friendly monsters at night. Aquapark Reef winds
 through a glass tunnel beneath a tropical aquarium filled with coral and fish.
 Farm Finale is a twice-length farm circuit with a farmhouse, horse and cow
 stables, populated corrals, dense crop fields, a western forest, wild grain,
@@ -87,10 +87,11 @@ sudo snap connect luanti:joystick
 
 Restart Luanti afterward. This step is only needed for the Snap package.
 
-Driving on grass, desert sand, in the river or in lava slows the kart. Grass
+Driving on grass, desert sand, in the river or over Monster Hollow's glowing
+water slows the kart. Grass
 blocks crossed by karts become dirt and revert to grass when their map blocks
 are loaded again, including after a world restart. Water kicks up splashes,
-and entering lava gives a brief harmless spark-and-bubble effect. Flower
+and entering the glowing water gives a brief harmless bubble effect. Flower
 Meadow has a visible oil slick: steering grip is reduced briefly, with a
 `SLIPPERY!` warning.
 The bridges are full-speed road. The outer boundary keeps the kart on the
@@ -102,7 +103,7 @@ keyboard play alone or together on a local server. One local bot can race on
 each track; each player starts their race immediately and can restart without
 resetting other racers. Touch is not implemented. Collisions briefly
 slow and wobble karts, with a `BUMP!` warning.
-Monster Hollow's lava is harmless, and its night sky and lighting apply only
+Monster Hollow's glowing water is harmless, and its night sky and lighting apply only
 to players on that course; other players can still race in daylight.
 The entire Aquapark course runs through a glass tunnel, with water, coral and
 swimming fish outside. Its walls keep karts on the course. Previously generated

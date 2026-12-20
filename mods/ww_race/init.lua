@@ -40,8 +40,14 @@ node("castle_banner", "Castle banner", "default_wood.png^[colorize:#a52a35:190")
 local dark_road_texture = "default_stone_brick.png^[colorize:#777399:90"
 node("dark_road", "Volcanic road", dark_road_texture)
 node("obsidian", "Volcanic rock", "default_obsidian.png")
+local voidwater_texture = "default_river_water.png^[colorize:#793cc2:160^[opacity:220"
+minetest.register_node("ww_race:lava", {
+	description = "Lava", drawtype = "glasslike", tiles = {voidwater_texture},
+	use_texture_alpha = "blend", light_source = 12, paramtype = "light",
+	sunlight_propagates = true, groups = {unbreakable = 1}, drop = "",
+	is_ground_content = false,
+})
 for name, def in pairs({
-	lava = {description = "Lava", texture = "default_lava.png", light = 12},
 	mese_lamp = {description = "Mese lamp", texture = "default_meselamp.png", light = 14},
 }) do
 	minetest.register_node("ww_race:" .. name, {
@@ -939,7 +945,7 @@ local function surface_effect(name, session, state, surface, previous_surface, d
 		for i = -2, 2 do
 			add_track_particle(name, {x = rear_x, y = 1.1, z = rear_z},
 				{x = i * 1.4, y = 2.5 + math.abs(i) * 0.5, z = -i * 1.2},
-				"default_lava.png", 0.45, 1.2, 12)
+				voidwater_texture, 0.45, 1.2, 12)
 		end
 		return
 	end

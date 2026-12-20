@@ -2,6 +2,13 @@
 
 Notable changes to Wobble Wheels are recorded here.
 
+## v0.2.1 - 2026-12-20
+
+### Changed
+
+- Re-themed Monster Hollow's glowing surface as purple water without changing
+  the track layout or driving behavior.
+
 ## v0.2.0 - 2026-12-20
 
 ### Added

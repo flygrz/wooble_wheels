@@ -105,8 +105,8 @@ The six courses are:
 - **Dinosaur Valley** — a desert trail with palms, mesas and dinosaur
   spectators.
 - **Castle Circuit** — a winding route around a castle and nearby village.
-- **Monster Hollow** — a nighttime course with glowing lava and friendly
-  monster spectators. Lava is harmless.
+- **Monster Hollow** — a nighttime course with glowing purple water and
+  friendly monster spectators. The water is harmless.
 - **Aquapark Reef** — a glass tunnel beneath an aquarium with coral and fish.
 - **Farm Finale** — a longer farm circuit with stables, corrals, crop fields,
   puddles, straw bales and a tractor.
@@ -131,7 +131,8 @@ six distinct routes. Each track can have one local bot.
 
 ## Driving and track behavior
 
-Driving on grass, desert sand, in water, or in lava slows the kart. The
+Driving on grass, desert sand, in water, or over Monster Hollow's glowing
+water slows the kart. The
 Flower Meadow oil slick briefly reduces steering grip. Contact with other
 karts or Farm Finale straw bales causes a brief slowdown and wobble. Use
 `/recover` if you get stuck; it preserves lap and elapsed time. Press E to
@@ -139,8 +140,7 @@ restart from the start instead.
 
 Castle walls and towers, the Aquapark tunnel, and the Farm Finale buildings and
 tractor have collision protection. The bridges in Flower Meadow are full-speed
-road. Aquapark Reef and Monster Hollow have course-specific scenery and
-lighting.
+road. Aquapark Reef and Monster Hollow have course-specific scenery and lighting.
 
 ## Audio
 
