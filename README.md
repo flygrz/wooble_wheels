@@ -60,6 +60,19 @@ Luanti's Controls settings. Controller bindings depend on the device and
 platform.
 Luanti 5.17 adds built-in gamepad controls for gameplay, but gamepads cannot
 navigate menus; use a keyboard for menus.
+
+### Gamepad not detected in the Luanti Snap
+
+If Kubuntu detects your gamepad but Luanti does not, and Luanti was installed
+as a Snap, its joystick permission may not be connected. Check with
+`snap connections luanti`; if the `joystick` row has no slot, connect it:
+
+```sh
+sudo snap connect luanti:joystick
+```
+
+Restart Luanti afterward. This step is only needed for the Snap package.
+
 Driving on grass, desert sand, in the river or in lava slows the kart. Grass
 blocks crossed by karts become dirt and revert to grass when their map blocks
 are loaded again, including after a world restart. Water kicks up splashes,
@@ -86,22 +99,42 @@ control the overall output.
 ### Play together on one computer
 
 Run a local server in a terminal (use a new world, not a single-player world
-that is already open):
+that is already open). Keep the test world and client configs in non-hidden
+paths under your home directory: Snap's normal home permission cannot read
+hidden paths such as `~/.minetest`. Background gamepad input is not available
+in upstream Luanti yet. To use it, build Luanti from the
+[`background-gamepad-input` branch in the flygrz/luanti fork](https://github.com/flygrz/luanti/tree/background-gamepad-input),
+then set `allow_background_input = true` in the gamepad client's config below.
+The option is off by default, so other clients keep their usual focus behavior.
 
 ```sh
-mkdir -p "$HOME/.minetest/worlds/wobble-together" "$HOME/.minetest/wobble-clients"
-printf 'bind_address = 127.0.0.1\nserver_announce = false\n' > "$HOME/.minetest/wobble-clients/server.conf"
-touch "$HOME/.minetest/wobble-clients/player1.conf" "$HOME/.minetest/wobble-clients/player2.conf"
-luanti --server --gameid wooble_wheels --world "$HOME/.minetest/worlds/wobble-together" \
-  --config "$HOME/.minetest/wobble-clients/server.conf" --port 31001
+mkdir -p "$HOME/wobble-worlds/wobble-together" "$HOME/wobble-clients"
+printf 'bind_address = 127.0.0.1\nserver_announce = false\n' > "$HOME/wobble-clients/server.conf"
+cat > "$HOME/wobble-clients/player1.conf" <<'EOF'
+keymap_forward = SYSTEM_SCANCODE_26
+keymap_backward = SYSTEM_SCANCODE_22
+keymap_left = SYSTEM_SCANCODE_4
+keymap_right = SYSTEM_SCANCODE_7
+keymap_aux1 = SYSTEM_SCANCODE_8
+EOF
+cat > "$HOME/wobble-clients/player2.conf" <<'EOF'
+keymap_forward = GAMEPAD_BUTTON_0
+keymap_backward = GAMEPAD_AXIS_PLUS_1
+keymap_left = GAMEPAD_AXIS_MINUS_0
+keymap_right = GAMEPAD_AXIS_PLUS_0
+keymap_aux1 =
+allow_background_input = true
+EOF
+luanti --server --gameid wooble_wheels --world "$HOME/wobble-worlds/wobble-together" \
+  --config "$HOME/wobble-clients/server.conf" --port 31001
 ```
 
 In two other terminals, start one client each:
 
 ```sh
-luanti --go --address 127.0.0.1 --port 31001 --name Racer1 --config "$HOME/.minetest/wobble-clients/player1.conf"
-SDL_JOYSTICK_ALLOW_BACKGROUND_EVENTS=1 luanti --go --address 127.0.0.1 --port 31001 --name Racer2 \
-  --config "$HOME/.minetest/wobble-clients/player2.conf"
+luanti --go --address 127.0.0.1 --port 31001 --name Racer1 --config "$HOME/wobble-clients/player1.conf"
+luanti --go --address 127.0.0.1 --port 31001 --name Racer2 \
+  --config "$HOME/wobble-clients/player2.conf"
 ```
 
 The first player to choose a track becomes race host and chooses the course.
@@ -110,14 +143,16 @@ they are not shown track selection. If the host leaves, another racer takes
 over. Existing races remain independent if the host later changes tracks. The
 HUD ranks human racers and the optional bot on the same track; starts, laps,
 restarts and timers remain independent. Karts block one another, slow down
-briefly on contact, and play a short cue. Only the focused window receives
-keyboard input; arrange the windows and input devices accordingly. Stop the
-server with Ctrl+C when finished.
+briefly on contact, and play a short cue. By default, each Luanti client clears
+input when it loses focus. With `allow_background_input` enabled for player2,
+that client continues processing gamepad input while another window is focused.
+Stop the server with Ctrl+C when finished.
 
-For keyboard-plus-gamepad play, use the keyboard in one focused client and
-configure the gamepad only in the second client's separate config. The
-background gamepad setup still needs real-device validation. Use the keyboard
-to navigate both clients' menus one at a time.
+The example player2 config uses the 8BitDo Zero 2's A button to accelerate and
+its left stick for steering and reverse; other controllers may need different
+`GAMEPAD_BUTTON` or `GAMEPAD_AXIS` values. The branch setting also enables
+SDL's background joystick events. Use the keyboard to navigate menus, since
+Luanti menus still require the focused window.
 
 The courses generate in separate areas of the world. Direction markings are
 added to existing courses when selected, without replacing altered road
