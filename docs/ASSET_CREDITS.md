@@ -54,6 +54,11 @@ All three meshes were subsequently voxelized into block-shaped surfaces and
 given new pixel-patterned textures based on their existing material colors.
 They remain static scenery models.
 
+The adapted models and their newly created textures
+(`textures/ww_brontosaurus.png`, `textures/ww_triceratops.png`, and
+`textures/ww_trex.png`) are distributed under [CC0 1.0](licenses/CC0-1.0.txt),
+matching the original models' license.
+
 ## Animalia models
 
 The unmodified files `models/animalia_cat.b3d`, `models/animalia_pig.b3d`,
