@@ -19,7 +19,7 @@ to reproduce.
 ### Feasible
 
 - A compact standalone Luanti game with a custom race simulation, menus, HUD,
-  tracks, audio, touch controls, and controller mappings.
+  tracks, audio, keyboard controls, and gamepad mappings.
 - Forgiving arcade driving without brakes, weapons, or an intricate vehicle
   simulation.
 - Three-lap short tracks, six drivers, six environments, rankings, minimap,
@@ -64,8 +64,6 @@ creating all six tracks or importing a large amount of art.
 - Keyboard support for WASD and arrows, including a slow reverse gear.
 - Gamepad support through Luanti 5.17 or newer input mapping, including one
   real-device-validated 8BitDo controller for the keyboard-plus-gamepad setup.
-- Touch controls sized for small screens, with optional left/right steering
-  and a prominent accelerate control.
 - Six selectable drivers with fixed, original names and clearly different
   appearances.
 - Six short tracks with distinct, family-friendly themes.
@@ -91,10 +89,8 @@ creating all six tracks or importing a large amount of art.
   presented to children, or collection of personal information.
 - Large, high-contrast UI text and controls.
 - Configurable music and effects volume, including independent mute options.
-- Reduced-motion and camera-shake-free settings.
 - Pause/restart flows that can be operated without a keyboard.
-- UI validation at multiple desktop and phone-like aspect ratios and scale
-  settings.
+- UI validation at multiple supported desktop aspect ratios and scale settings.
 - Color must not be the only means of conveying track or driver state.
 
 ## 4. Out of scope for the first release
@@ -105,6 +101,7 @@ creating all six tracks or importing a large amount of art.
 - Track or vehicle editors.
 - Procedural tracks.
 - Paid, licensed, or uncertain-provenance assets.
+- Touch controls and optional reduced-motion/high-contrast modes.
 - Copying game layouts, models, code, audio, branding, or distinctive trade
   dress from Wacky Wheels, Micro Machines, `kartcar`, or Minecraft.
 
@@ -123,7 +120,7 @@ wooble_wheels/
       ww_race/          # checkpoints, laps, rankings, finish/restart
       ww_tracks/        # track definitions, entities, spawn points
       ww_drivers/       # six predefined driver definitions and models
-      ww_ui/            # menus, HUD, minimap, camera view, touch controls
+      ww_ui/            # menus, HUD, minimap, camera view
       ww_audio/         # music/effects routing and volume handling
       ww_assets/        # original project assets and provenance metadata
       ww_test/          # unit tests and test-only fixtures
@@ -254,7 +251,7 @@ Test deterministic logic for:
   focused client while the gamepad controls the background client.
 - Confirm the controller does not move both racers, menus can be handled in
   sequence with the keyboard, and controller reconnect works.
-- Exercise keyboard and gamepad controls independently. Touch remains deferred.
+- Exercise keyboard and gamepad controls independently.
 - Confirm audio sliders affect only their intended buses.
 
 ### Manual acceptance testing
@@ -267,7 +264,7 @@ consent and supervision. Track:
 - stuck/recovery frequency;
 - accidental exits or menu confusion;
 - comprehensibility of track hazards and ranking;
-- readability on desktop and touch layouts.
+- readability on supported desktop layouts.
 
 ## 10. Milestones
 
@@ -345,7 +342,7 @@ racer. Deterministic tests cover immediate race starts, pause, recovery, oil,
 and collision behavior. Manual multiplayer pause/recovery acceptance is
 complete. The front-facing 180-degree camera view replaces the planned mirror.
 
-### M3 — Complete content
+### M3 — Complete content (complete)
 
 - Create six original tracks with six distinct themes.
 - Keep Flower Meadow simple; make each subsequent track progressively more
@@ -358,30 +355,53 @@ complete. The front-facing 180-degree camera view replaces the planned mirror.
 **Exit criterion:** every track/driver combination completes three laps and
 uses only approved, documented media.
 
-### M4 — Multi-instance, performance, and accessibility
+**Completion record:** six themed tracks and six visually distinct named
+drivers are complete. The project maintainer has checked every track/driver
+combination, child-friendly race tuning, and that courses have no permanent
+traps. Deterministic tests exercise three-lap driving and multiple bot routes
+on all six tracks, and the asset-credit checker passes. In-game checkpoint
+markers, arrows and wrong-way feedback guide racers; the README briefly
+describes the six courses.
 
-- Add two-instance launch helpers and documentation.
+### M4 — Multi-instance, performance, and input support (complete)
+
+- Document how to launch and configure two local instances.
 - Validate controller reconnect and focus behavior.
 - Profile six-driver races and tune the camera-view switch/minimap.
-- Validate touch and multiple UI scales/aspect ratios.
-- Complete reduced-motion, high-contrast, and volume options.
+- Validate keyboard/gamepad play across supported desktop UI scales/aspect
+  ratios and configure independent music/effects volume.
 
 **Exit criterion:** two local instances remain stable with one keyboard player
 and one gamepad player; the keyboard can navigate menus for both, and the
-lowest supported performance target maintains a usable frame rate.
+supported desktop target maintains a usable frame rate.
 
-### M5 — Publication candidate
+**Completion record:** the project maintainer confirms M4 acceptance for the
+two-instance keyboard/gamepad setup, focus behavior, performance, camera and
+minimap. Keyboard and gamepad are the supported input scope; touch controls
+and optional reduced-motion/high-contrast modes are out of scope.
+
+### M5 — Publication candidate (complete)
 
 - Perform provenance and license audit.
-- Complete README, full user manual, changelog, screenshots, and AI disclosure.
+- Complete README, standalone user manual, changelog, ContentDB listing draft,
+  and AI disclosure. Package screenshots are supplied separately and are not
+  tracked in this repository.
 - Run all automated and manual acceptance checks.
 - Test a clean ContentDB-compatible package install.
-- Review official package inclusion, copyright, and distribution requirements
-  again because platform policy can change.
+- Review current official package inclusion, copyright, and distribution
+  requirements.
 - Tag a reproducible release and prepare the ContentDB listing.
 
 **Exit criterion:** release has no unresolved critical defects, license gaps,
 undisclosed significant AI content, or trademark/copying concerns.
+
+**Completion record:** README, standalone manual, changelog, AI disclosure,
+asset provenance, and ContentDB listing preparation are complete. The listing
+draft is kept locally and is not part of the repository. The current ContentDB
+policy and licensing guidance were reviewed on 2026-12-20; the automated
+asset-credit check and clean package-install tests pass. The maintainer
+supplies the required genuine package screenshots separately from the
+repository. A reproducible `v0.2.0` tag is created on the committed tree.
 
 ## 11. Definition of done
 
@@ -390,14 +410,14 @@ The first public release is complete only when:
 - all six tracks and six drivers are playable;
 - races are three laps and cannot be invalidated by simple checkpoint abuse;
 - keyboard play and the keyboard-plus-gamepad two-instance setup work on
-  Luanti 5.17 or newer; touch remains deferred;
+  Luanti 5.17 or newer;
 - the minimap can be enabled or disabled, and players can switch to a
   180-degree camera view to look behind;
 - collision and terrain behavior are forgiving and tested;
 - music and effects volumes can be configured independently;
 - a race, pause, restart, and finish flow works without errors;
 - two independent Luanti instances can run on one computer;
-- all UI surfaces work at agreed minimum resolutions and with touch;
+- all UI surfaces work at agreed minimum desktop resolutions and scale;
 - the README, user manual, AI disclosure, and `LICENSE.md` are complete;
 - each redistributed asset has a recorded source, author, license, and
   required notice;

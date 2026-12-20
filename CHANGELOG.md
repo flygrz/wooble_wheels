@@ -1,0 +1,35 @@
+# Changelog
+
+Notable changes to Wobble Wheels are recorded here.
+
+## v0.2.0 - 2026-12-20
+
+### Added
+
+- Farm Finale, the sixth course, with farm buildings, animals, crop fields,
+  puddles, straw bales and a tractor.
+- Henrietta the Chicken as the sixth selectable driver.
+- A standalone user manual covering installation, racing, controls, local
+  multiplayer, commands, audio and troubleshooting.
+
+### Improved
+
+- Race selection and three-lap driving across all six courses.
+- Local bots with distinct racing lines, pace variation and named drivers.
+- Independent music and effects volume settings, pause/resume and recovery.
+- Track direction, checkpoint, collision and surface feedback.
+- Asset provenance and license coverage, with an automated credit check.
+
+### Changed
+
+- Each player starts and restarts their own race independently. A late joiner
+  can begin without resetting other racers.
+- The default pause control is Zoom (Z), avoiding overlap with common gamepad
+  accelerator bindings.
+
+## v0.1.0 - 2026-12-19
+
+- Initial prototype with five selectable drivers and five themed tracks.
+- Added three-lap racing, checkpoint guidance, live rankings, and an optional
+  local bot.
+- Supported keyboard and gamepad controls, including two-client local play.

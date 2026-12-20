@@ -11,6 +11,10 @@ Farm Finale is a twice-length farm circuit with a farmhouse, horse and cow
 stables, populated corrals, dense crop fields, a western forest, wild grain,
 puddles, twelve straw bales and a tractor.
 
+For detailed installation, controls and multiplayer instructions, see the
+[user manual](docs/USER_MANUAL.md). See [CHANGELOG.md](CHANGELOG.md) for
+project changes.
+
 ## Play
 
 Install Luanti 5.17 or newer for built-in gamepad support. On Ubuntu with the
