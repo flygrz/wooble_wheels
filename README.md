@@ -1,12 +1,15 @@
 # Wobble Wheels
 
-A small Luanti kart-racing prototype: five drivers, five tracks, three laps,
+A small Luanti kart-racing prototype: six drivers, six tracks, three laps,
 and an optional local computer opponent. Flower Meadow crosses a river on two
 bridges; Dinosaur Valley winds through a desert with palms, mesas and large
 dinosaur spectators. Castle Circuit winds around a castle, with pigs and
 donkeys beside the road and a village in the countryside. Monster Hollow winds
 past glowing lava, lamps and friendly monsters at night. Aquapark Reef winds
 through a glass tunnel beneath a tropical aquarium filled with coral and fish.
+Farm Finale is a twice-length farm circuit with a farmhouse, horse and cow
+stables, populated corrals, dense crop fields, a western forest, wild grain,
+puddles, twelve straw bales and a tractor.
 
 ## Play
 
@@ -26,10 +29,9 @@ Put this repository in your Luanti user games directory as `wooble_wheels`
 (on Linux: `~/.minetest/games/wooble_wheels`), start Luanti, select
 **Wobble Wheels**, create a new world and play it in single-player mode. Use a
 new world rather than an existing game world.
-After the world loads, choose Riley, Mittens, Knight Rowan, Moss the Monster or
-Finn the Frog, then Flower Meadow, Dinosaur Valley, Castle Circuit, Monster
-Hollow or Aquapark Reef. One driver slot and one track slot are reserved for
-future content.
+After the world loads, choose Riley, Mittens, Knight Rowan, Moss the Monster,
+Finn the Frog or Henrietta the Chicken, then Flower Meadow, Dinosaur Valley,
+Castle Circuit, Monster Hollow, Aquapark Reef or Farm Finale.
 
 - Hold **W** to accelerate. Release to slow down.
 - Hold **S** (Luanti's **Backward** key) to slow down and reverse at a limited
@@ -102,10 +104,16 @@ The entire Aquapark course runs through a glass tunnel, with water, coral and
 swimming fish outside. Its walls keep karts on the course. Previously generated
 Aquapark terrain is upgraded as it loads; nodes changed by players are left
 alone when they differ from the original terrain.
+Farm Finale is about twice as long as the other courses. Its farmhouse, horse
+stable, cow stable, chicken coop, populated corrals, dense crop rows, western
+forest and tractor are beside the racing line; the buildings and tractor have
+collision protection. Wild grain and shrubs fill otherwise empty grass away from
+the road. Puddles slow karts and make splashes. Twelve straw bales are distributed
+around the course and cause a brief bump and wobble.
 
 Each track has background music and occasional ambient sounds; Aquapark Reef
-shares Flower Meadow's music. The
-engine plays while moving, with cues for starts, laps, finishing and driving
+and Farm Finale share Flower Meadow's music, with a chicken call at the farm.
+The engine plays while moving, with cues for starts, laps, finishing and driving
 the wrong way. Music plays during races; Luanti's own sound settings also
 control the overall output.
 
@@ -225,9 +233,9 @@ changing drivers without disturbing the other player.
 ## Credits and AI disclosure
 
 The cart, Riley, icon and scenery use Minetest Game assets; Knight Rowan uses
-3D Armor textures, Mittens, Finn, the pigs and aquarium fish use Animalia
-models, the donkeys are from Mobs Andes (CC BY-SA 4.0), and the monster model
-is from Mobs Monster.
+3D Armor textures, Mittens, Finn, Henrietta, the pigs, farm animals and aquarium
+fish use Animalia models, the donkeys are from Mobs Andes (CC BY-SA 4.0), and the
+monster model is from Mobs Monster.
 The dinosaur models are by WeaponGuy and Quaternius (CC0). Music by Eric Skiff
 and sound effects from Luanti mods are credited individually in the
 [asset credits](docs/ASSET_CREDITS.md) and [licenses](LICENSE.md).

@@ -120,6 +120,49 @@ for _, color in ipairs({"red", "blue"}) do
 	local tint = color == "red" and "#ed5261" or "#36b9d1"
 	node("parasol_" .. color, "Aquapark parasol", "default_wood.png^[colorize:" .. tint .. ":180")
 end
+node("farm_soil", "Farm soil", "default_dirt.png^[colorize:#6b4428:100")
+node("farm_door", "Farm door", "default_wood.png^[colorize:#7a4a28:150")
+node("farm_roof", "Farm roof", "default_clay_brick.png^[colorize:#b85438:150")
+node("tractor_red", "Tractor body", "default_steel_block.png^[colorize:#d94b3d:150")
+node("hay", "Hay", "default_dry_grass.png^[colorize:#d9b44a:180")
+node("straw_bale", "Straw bale", "default_dry_grass.png^[colorize:#e0b84f:180")
+minetest.register_node("ww_race:farm_puddle", {
+	description = "Puddle", drawtype = "glasslike",
+	tiles = {"default_river_water.png^[colorize:#4aa8d8:80"},
+	use_texture_alpha = "blend", paramtype = "light", sunlight_propagates = true,
+	walkable = false, pointable = false, groups = {unbreakable = 1}, drop = "",
+})
+minetest.register_node("ww_race:farm_fence", {
+	description = "Corral fence", drawtype = "nodebox", tiles = {"default_wood.png"},
+	paramtype = "light", sunlight_propagates = true,
+	node_box = {type = "fixed", fixed = {
+		{-0.5, -0.5, -0.5, -0.35, 0.5, -0.35},
+		{0.35, -0.5, -0.5, 0.5, 0.5, -0.35},
+		{-0.5, -0.5, 0.35, -0.35, 0.5, 0.5},
+		{0.35, -0.5, 0.35, 0.5, 0.5, 0.5},
+		{-0.5, -0.2, -0.1, 0.5, 0, 0.1},
+		{-0.5, 0.25, -0.1, 0.5, 0.45, 0.1},
+		{-0.1, -0.2, -0.5, 0.1, 0, 0.5},
+		{-0.1, 0.25, -0.5, 0.1, 0.45, 0.5},
+	}},
+	walkable = false, pointable = false, diggable = false, buildable_to = true,
+	groups = {unbreakable = 1}, drop = "",
+})
+node("crop_pumpkin", "Pumpkin", "default_clay_brick.png^[colorize:#e58b2a:180")
+for crop, tint in pairs({wheat = "#e7c34a", carrot = "#e88b3a"}) do
+	minetest.register_node("ww_race:crop_" .. crop, {
+		description = "Farm crop", drawtype = "plantlike",
+		tiles = {"default_dry_grass.png^[colorize:" .. tint .. ":160"},
+		paramtype = "light", sunlight_propagates = true, walkable = false, pointable = false,
+		groups = {unbreakable = 1}, drop = "",
+	})
+end
+minetest.register_node("ww_race:wild_grain", {
+	description = "Wild grain", drawtype = "plantlike",
+	tiles = {"default_dry_grass.png^[colorize:#c2b84a:150"}, visual_scale = 1.5,
+	paramtype = "light", sunlight_propagates = true, walkable = false, pointable = false,
+	groups = {unbreakable = 1}, drop = "",
+})
 local flowers = {"rose", "dandelion_yellow", "geranium", "viola", "tulip"}
 for _, flower in ipairs(flowers) do
 	minetest.register_node("ww_race:flower_" .. flower, {
@@ -151,6 +194,12 @@ for _, animal in ipairs({
 		size = 10, first = 1, last = 60, speed = 20},
 	{name = "donkey", mesh = "donkey.gltf", texture = "texture_donkey.png",
 		size = 6, first = 3, last = 4, speed = 1, slots = 11},
+	{name = "horse", mesh = "animalia_horse.b3d", texture = "animalia_horse_1.png",
+		size = 10, first = 1, last = 59, speed = 10},
+	{name = "cow", mesh = "animalia_cow.b3d", texture = "animalia_cow_1.png",
+		size = 10, first = 1, last = 59, speed = 10},
+	{name = "chicken", mesh = "animalia_chicken.b3d", texture = "animalia_chicken_1.png",
+		size = 6, first = 1, last = 39, speed = 20},
 }) do
 	local textures = {}
 	for i = 1, animal.slots or 1 do textures[i] = animal.texture end
@@ -256,6 +305,8 @@ local drivers = {
 		size = 5, frame = 60, glow = 3},
 	frog = {mesh = "animalia_frog.b3d", texture = "animalia_tree_frog.png",
 		size = 15, frame = 1, attach_y = -1},
+	chicken = {mesh = "animalia_chicken.b3d", texture = "animalia_chicken_1.png",
+		size = 10, frame = 1, attach_y = -2},
 }
 
 local function remove_bot(track_name)
@@ -362,12 +413,15 @@ local function update_scenery(track_name)
 	for _, decoration in ipairs(scenery) do
 		local definition, pos = decoration.definition, decoration.pos
 		if not decoration.pending and not (decoration.object and decoration.object:get_pos()) then
-			local nearby = false
-			for _, session in pairs(players) do
-				local kart_pos = session.kart:get_pos()
-				if session.track_name == track_name and kart_pos and vector.distance(kart_pos, pos) <= 48 then
-					nearby = true
-					break
+			-- The farm has a small fixed herd; load it with the course so corrals stay populated.
+			local nearby = track_name == "farm"
+			if not nearby then
+				for _, session in pairs(players) do
+					local kart_pos = session.kart:get_pos()
+					if session.track_name == track_name and kart_pos and vector.distance(kart_pos, pos) <= 48 then
+						nearby = true
+						break
+					end
 				end
 			end
 			if nearby then
@@ -418,6 +472,8 @@ local function start_scenery(track_name)
 		definitions = track.monster_spectators
 	elseif track_name == "aquapark" then
 		definitions = track.aquapark_fish
+	elseif track_name == "farm" then
+		definitions = track.farm_animals
 	else
 		return
 	end
@@ -475,6 +531,12 @@ local function movement_blocker(name, state, track_name)
 	return function(x, z)
 		if track_name == "castle" and track.castle_blocked(x, z) then return true end
 		if track_name == "aquapark" and track.aquapark_blocked(x, z) then return true end
+		if track_name == "farm" and track.farm_bale_blocked(x, z) then
+			state.collision_pending = true
+			if name ~= "~local_bot" and state.phase == "racing" then audio.collision(name) end
+			return true, "kart"
+		end
+		if track_name == "farm" and track.farm_blocked(x, z) then return true end
 		local others = {}
 		for other_name, session in pairs(players) do
 			if other_name ~= name and session.track_name == track_name then
@@ -609,7 +671,7 @@ end
 
 local function show_drivers(player)
 	minetest.show_formspec(player:get_player_name(), "ww_race:drivers",
-		"formspec_version[4]size[10,9.3]label[0.6,0.4;Choose your driver]"
+		"formspec_version[4]size[10,9.8]label[0.6,0.4;Choose your driver]"
 		.. "model[1,0.9;3.5,2.4;human_preview;character.b3d;character.png;0,180;false;false;81,81;0]"
 		.. "model[5.5,0.9;3.5,2.4;cat_preview;animalia_cat.b3d;animalia_cat_1.png;0,180;false;false;135,135;0]"
 		.. "button_exit[0.6,3.4;4.2,0.9;human;Riley]"
@@ -620,10 +682,12 @@ local function show_drivers(player)
 		.. "model[5.5,4.5;3.5,2;monster_preview;mobs_mese_monster.b3d;"
 		.. "mobs_mese_monster_purple.png;0,180;false;false;60,60;0]"
 		.. "button_exit[5.2,6.6;4.2,0.9;monster;Moss the Monster]"
-		.. "model[0.7,7.6;1.8,1.4;frog_preview;animalia_frog.b3d;"
+		.. "model[0.7,7.3;1.8,1.4;frog_preview;animalia_frog.b3d;"
 		.. "animalia_tree_frog.png;0,180;false;false;1,1;0]"
-		.. "button_exit[2.5,8;2.3,0.9;frog;Finn the Frog]"
-		.. "box[5.2,7.9;4.2,1.1;#4a4a4a]label[5.6,8.2;Driver 6 - Coming soon]")
+		.. "model[5.5,7.3;1.8,1.4;chicken_preview;animalia_chicken.b3d;"
+		.. "animalia_chicken_1.png;0,180;false;false;1,1;0]"
+		.. "button_exit[0.6,8.6;4.2,0.9;frog;Finn the Frog]"
+		.. "button_exit[5.2,8.6;4.2,0.9;chicken;Henrietta]")
 end
 
 local function show_menu(player)
@@ -634,7 +698,7 @@ local function show_menu(player)
 		.. "button_exit[0.6,3;4.2,1.2;castle;Castle Circuit]"
 		.. "button_exit[5.2,3;4.2,1.2;monster;Monster Hollow]"
 		.. "button_exit[0.6,4.7;4.2,1.2;aquapark;Aquapark Reef]"
-		.. "box[5.2,4.7;4.2,1.2;#4a4a4a]label[5.6,5.05;Track 6 - Coming soon]"
+		.. "button_exit[5.2,4.7;4.2,1.2;farm;Farm Finale]"
 		.. "label[0.6,6.4;As race host, choose the open track for everyone.]")
 end
 
@@ -723,7 +787,7 @@ minetest.register_on_player_receive_fields(function(player, formname, fields)
 	end
 	if formname == "ww_race:drivers" then
 		local choice = fields.human and "human" or fields.cat and "cat" or fields.knight and "knight"
-			or fields.monster and "monster" or fields.frog and "frog"
+			or fields.monster and "monster" or fields.frog and "frog" or fields.chicken and "chicken"
 		if choice then
 			selected_drivers[name] = choice
 			if players[name] then
@@ -752,6 +816,8 @@ minetest.register_on_player_receive_fields(function(player, formname, fields)
 		choose_track(player, "monster")
 	elseif fields.aquapark then
 		choose_track(player, "aquapark")
+	elseif fields.farm then
+		choose_track(player, "farm")
 	elseif fields.quit and not players[player:get_player_name()] then
 		local name = player:get_player_name()
 		minetest.after(0.1, function()

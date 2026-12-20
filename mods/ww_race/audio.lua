@@ -32,7 +32,7 @@ return function(api, storage)
 	local function start_music(name, session)
 		local level = volume(name, "music")
 		if level > 0 then
-			local track = session.track == "aquapark" and "meadow" or session.track
+			local track = (session.track == "aquapark" or session.track == "farm") and "meadow" or session.track
 			session.music = play(name, "ww_music_" .. track, 0.4 * level / 100, true)
 		end
 	end

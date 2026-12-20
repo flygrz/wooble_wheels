@@ -112,6 +112,121 @@ return function(track, sim)
 		end
 		assert(left and right, "fish are not visible on both sides of the whole loop")
 	end
+	local function curve_length(def)
+		local total = 0
+		for i, point in ipairs(def.curve) do
+			local next_point = def.curve[i % #def.curve + 1]
+			total = total + math.sqrt((next_point.x - point.x) ^ 2 + (next_point.z - point.z) ^ 2)
+		end
+		return total
+	end
+	local farm_length = curve_length(sim.tracks.farm)
+	local other_length, other_count = 0, 0
+	for name, def in pairs(sim.tracks) do
+		if name ~= "farm" and def.curve then
+			other_length = other_length + curve_length(def)
+			other_count = other_count + 1
+		end
+	end
+	local average_length = other_length / other_count
+	assert(farm_length >= average_length * 1.8 and farm_length <= average_length * 2.2,
+		"farm finale is not approximately twice the other track lengths")
+	course("farm", -5, 0, -90, "ww_race:trail")
+	course("farm", 0, 0, -90, "ww_race:finish")
+	course("farm", 35, 0, -88, "ww_race:marker")
+	course("farm", 0, 0, -65, "ww_race:cobble")
+	course("farm", 0, 1, -72, "ww_race:farm_door")
+	course("farm", 82, 1, -27, "ww_race:farm_door")
+	course("farm", -82, 1, 13, "ww_race:farm_door")
+	course("farm", 0, 1, 60, "ww_race:farm_door")
+	course("farm", 45, 2, -65, "ww_race:tractor_red")
+	course("farm", 48, 1, -63, "ww_race:obsidian")
+	local farm_crops, crop_count = {}, 0
+	for _, field in ipairs(track.farm_fields) do
+		course("farm", field.x, 0, field.z, "ww_race:farm_soil")
+		for y = 1, 2 do
+			for x = field.x - field.w / 2, field.x + field.w / 2 do
+				for z = field.z - field.d / 2, field.z + field.d / 2 do
+					local name = minetest.get_name_from_content_id(track.course_tile(x, y, z, "farm"))
+					if name:find("ww_race:crop_", 1, true) then
+						farm_crops[name] = true
+						crop_count = crop_count + 1
+					end
+				end
+			end
+		end
+	end
+	assert(farm_crops["ww_race:crop_wheat"] and farm_crops["ww_race:crop_carrot"]
+		and farm_crops["ww_race:crop_pumpkin"], "farm crop varieties missing")
+	assert(crop_count >= 200, "farm fields are too sparse")
+	for _, corral in ipairs(track.farm_corrals) do
+		course("farm", corral.x, 1, corral.z, "air")
+		course("farm", corral.x - corral.w / 2, 1, corral.z - corral.d / 2, "ww_race:farm_fence")
+		local animals = 0
+		for _, animal in ipairs(track.farm_animals) do
+			if math.abs(animal.x - corral.x) <= corral.w / 2
+					and math.abs(animal.z - corral.z) <= corral.d / 2 then
+				animals = animals + 1
+			end
+		end
+		assert(animals >= 4, corral.kind .. " corral needs a visible herd")
+	end
+	assert(#track.farm_animals >= 16, "farm herd is too small")
+	for _, patch in ipairs(sim.tracks.farm.puddles) do
+		course("farm", patch.x, 0, patch.z, "ww_race:farm_puddle")
+	end
+	assert(#track.farm_bales == 12, "farm should have twelve straw bales")
+	local bale_quadrants, minimum_bale_spacing = {}, math.huge
+	for i, bale in ipairs(track.farm_bales) do
+		assert(sim.on_road(bale.x, bale.z, sim.tracks.farm), "straw bale is off the road")
+		assert(track.farm_bale_blocked(bale.x, bale.z), "straw bale has no collision")
+		course("farm", bale.x, 1, bale.z, "ww_race:straw_bale")
+		bale_quadrants[(bale.x < 0 and 2 or 1) + (bale.z < 0 and 0 or 2)] = true
+		for j = i + 1, #track.farm_bales do
+			local other = track.farm_bales[j]
+			minimum_bale_spacing = math.min(minimum_bale_spacing,
+				math.sqrt((other.x - bale.x) ^ 2 + (other.z - bale.z) ^ 2))
+		end
+	end
+	local quadrant_count = 0
+	for _ in pairs(bale_quadrants) do quadrant_count = quadrant_count + 1 end
+	assert(quadrant_count == 4 and minimum_bale_spacing >= 30,
+		"straw bales are clustered instead of distributed around the track")
+	course("farm", -120, 1, 0, "ww_race:tree")
+	course("farm", -122, 4, 0, "ww_race:leaves")
+	local wild_grain = 0
+	for x = -110, 110, 2 do
+		for z = -90, 90, 2 do
+			local column = {distance = sim.curve_distance_squared(x, z, sim.tracks.farm)}
+			for y = 1, 2 do
+				local name = minetest.get_name_from_content_id(track.course_tile(x, y, z, "farm", column))
+				if name == "ww_race:wild_grain" then
+					wild_grain = wild_grain + 1
+					assert(column.distance > 36, "wild grain grew on the road")
+				end
+			end
+		end
+	end
+	assert(wild_grain > 100, "open grass needs more wild grain")
+	for _, building in ipairs(track.farm_buildings) do
+		assert(not sim.on_road(building.x, building.z, sim.tracks.farm),
+			"farm building overlaps the road")
+		assert(track.farm_blocked(building.x, building.z), "farm building has no collision")
+	end
+	for _, point in ipairs(sim.tracks.farm.curve) do
+		local x, z = math.floor(point.x + 0.5), math.floor(point.z + 0.5)
+		assert(not track.farm_blocked(x, z), "farm collision blocks the road")
+		for y = 1, 3 do course("farm", x, y, z, "air") end
+	end
+	local farm_species = {}
+	for _, animal in ipairs(track.farm_animals) do
+		farm_species[animal.name] = true
+		assert(not sim.on_road(animal.x, animal.z, sim.tracks.farm), "farm animal is on the road")
+		local entity = minetest.registered_entities["ww_race:" .. animal.name]
+		assert(entity and entity.initial_properties.visual == "mesh", "farm animal is not a mesh")
+	end
+	assert(farm_species.horse and farm_species.cow and farm_species.chicken,
+		"farm animal varieties missing")
 	for _, lamp in ipairs(track.monster_lamps) do
 		course("monster", lamp.x, 3, lamp.z, "ww_race:stone_brick")
 		course("monster", lamp.x, 4, lamp.z, "ww_race:mese_lamp")
@@ -249,6 +364,11 @@ return function(track, sim)
 			name .. " spectator is not large")
 		assert(not meshes[properties.mesh], "dinosaur species share the same mesh")
 		meshes[properties.mesh] = true
+	end
+	for _, animal in ipairs(track.farm_animals) do
+		local properties = minetest.registered_entities["ww_race:" .. animal.name].initial_properties
+		assert(files[properties.mesh] and files[properties.textures[1]],
+			"farm animal media is missing")
 	end
 	local species = {}
 	for _, animal in ipairs(track.castle_animals) do

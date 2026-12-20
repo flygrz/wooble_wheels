@@ -104,6 +104,34 @@ sim.tracks = {
 			{axis = "z", value = 8, other = "x", center = -42, direction = -1, label = "aquarium exit"},
 			{axis = "x", value = 0, other = "z", center = -42, direction = 1, label = "finish line"},
 		}},
+	farm = {offset = 5632, start_z = -90, outer_x = 116, outer_z = 96,
+		bounds_x = 150, bounds_z = 130, surface = "trail",
+		puddles = {
+			{x = 18, z = -89, radius = 2.2}, {x = 108, z = 15, radius = 2.4},
+			{x = -108, z = -15, radius = 2.4}, {x = 20, z = 89, radius = 2.2},
+		},
+		path = {
+			{x = -20, z = -90}, {x = 0, z = -90}, {x = 35, z = -88},
+			{x = 66, z = -77}, {x = 90, z = -58}, {x = 105, z = -32},
+			{x = 110, z = 0}, {x = 105, z = 32}, {x = 90, z = 58},
+			{x = 66, z = 77}, {x = 35, z = 88}, {x = 0, z = 90},
+			{x = -35, z = 88}, {x = -66, z = 77}, {x = -90, z = 58},
+			{x = -105, z = 32}, {x = -110, z = 0}, {x = -105, z = -32},
+			{x = -90, z = -58}, {x = -66, z = -77}, {x = -35, z = -88},
+		},
+		arrows = {
+			{x = 8, z = -90, direction = "east", surface = "trail"},
+			{x = -10, z = 90, direction = "west", surface = "trail"},
+		},
+		gates = {
+			{axis = "x", value = 35, other = "z", center = -88, direction = 1, label = "south farm lane"},
+			{axis = "z", value = -32, other = "x", center = 105, direction = 1, label = "horse stable"},
+			{axis = "z", value = 32, other = "x", center = 105, direction = 1, label = "east field"},
+			{axis = "x", value = 0, other = "z", center = 90, direction = -1, label = "crop fields"},
+			{axis = "z", value = 32, other = "x", center = -105, direction = -1, label = "cow stable"},
+			{axis = "z", value = -32, other = "x", center = -105, direction = -1, label = "west farm lane"},
+			{axis = "x", value = 0, other = "z", center = -90, direction = 1, label = "finish line"},
+		}},
 }
 
 local function make_curve(points)
@@ -205,7 +233,14 @@ end
 
 function sim.on_water(x, z, track)
 	track = track or sim.tracks.meadow
-	return track.water and math.abs(x) < 4.5 and not sim.on_road(x, z, track)
+	if track.water and math.abs(x) < 4.5 and not sim.on_road(x, z, track) then return true end
+	if track.puddles and sim.on_road(x, z, track) then
+		for _, patch in ipairs(track.puddles) do
+			local dx, dz = x - patch.x, z - patch.z
+			if dx * dx + dz * dz <= patch.radius * patch.radius then return true end
+		end
+	end
+	return false
 end
 
 function sim.on_lava(x, z, track)
@@ -228,10 +263,10 @@ end
 
 function sim.surface_at(x, z, track)
 	track = track or sim.tracks.meadow
+	if sim.on_water(x, z, track) then return "water" end
 	if sim.on_road(x, z, track) then
 		return in_oil_patch(x, z, track) and "oil" or "road"
 	end
-	if sim.on_water(x, z, track) then return "water" end
 	if sim.on_lava(x, z, track) then return "lava" end
 	if track == sim.tracks.dinosaur or track == sim.tracks.aquapark then return "sand" end
 	if track == sim.tracks.monster then return "ash" end
@@ -427,9 +462,9 @@ function sim.step(state, controls, dt, is_blocked)
 		local on_oil = sim.on_oil(state.x, state.z, state.track)
 		if on_oil then state.oil_time = 1 end
 		remaining = remaining - step
-		local limit = sim.on_road(state.x, state.z, state.track) and 9
-			or ((sim.on_water(state.x, state.z, state.track)
-				or sim.on_lava(state.x, state.z, state.track)) and 3 or 4)
+		local on_water = sim.on_water(state.x, state.z, state.track)
+		local limit = on_water and 3 or (sim.on_road(state.x, state.z, state.track) and 9
+			or (sim.on_lava(state.x, state.z, state.track) and 3 or 4))
 		if controls.speed_limit then limit = math.min(limit, controls.speed_limit) end
 		local target = 0
 		if controls.up and not controls.down then

@@ -63,10 +63,13 @@ matching the original models' license.
 
 The unmodified files `models/animalia_cat.b3d`, `models/animalia_pig.b3d`,
 `models/animalia_frog.b3d`, `models/animalia_clownfish.b3d`,
-`models/animalia_angelfish.b3d`, `textures/animalia_cat_1.png`,
-`textures/animalia_pig_1.png`, `textures/animalia_tree_frog.png`,
-`textures/animalia_clownfish.png`, `textures/animalia_blue_tang.png`, and
-`textures/animalia_angelfish.png` are from
+`models/animalia_angelfish.b3d`, `models/animalia_chicken.b3d`,
+`models/animalia_cow.b3d`, `models/animalia_horse.b3d`,
+`textures/animalia_cat_1.png`, `textures/animalia_pig_1.png`,
+`textures/animalia_tree_frog.png`, `textures/animalia_clownfish.png`,
+`textures/animalia_blue_tang.png`, `textures/animalia_angelfish.png`,
+`textures/animalia_chicken_1.png`, `textures/animalia_cow_1.png`, and
+`textures/animalia_horse_1.png` are from
 [Animalia by ElCeejo](https://github.com/ElCeejo/animalia/tree/cd544cbeaf407849ce1c6f443ce3c35de67b4e52),
 release 0.7.2, and are distributed under the
 [MIT license](licenses/animalia.txt). No Animalia code is included.
@@ -118,6 +121,7 @@ The following sound files are unmodified apart from renaming:
 | `ww_note_c.ogg`, `ww_note_e.ogg`, `ww_note_g.ogg` | `mesecons_noteblock_c2.ogg`, `mesecons_noteblock_e2.ogg`, and `mesecons_noteblock_g2.ogg` by Jordach and Mesecons authors, from [Mesecons](https://github.com/minetest-mods/mesecons/tree/aca87dbd448637d2dc80e59e909425932acd6c84), release 2026-09-09; see [upstream notice](licenses/mesecons_noteblock.txt) | [CC BY 3.0](licenses/CC-BY-3.0.txt) |
 | `ww_ambience_meadow.ogg`, `ww_ambience_dinosaur.ogg`, `ww_ambience_castle.ogg` | `animalia_bluebird.1.ogg`, `animalia_cardinal.1.ogg`, and `animalia_pig.1.ogg`, respectively, from Animalia by ElCeejo, revision linked above | [MIT](licenses/animalia.txt) |
 | `ww_ambience_aquapark.ogg` | `animalia_frog_1.ogg` from Animalia by ElCeejo, revision linked above | [MIT](licenses/animalia.txt) |
+| `ww_ambience_farm.ogg` | `animalia_chicken.ogg` from Animalia by ElCeejo, revision linked above | [MIT](licenses/animalia.txt) |
 | `ww_ambience_monster.ogg` | `monster_01.ogg` by rubberduck, from [80 CC0 creature SFX](https://opengameart.org/content/80-cc0-creature-sfx) | [CC0 1.0](licenses/CC0-1.0.txt) |
 | `ww_lava_bubble.ogg` | `nether_lava_bubble.ogg` by Treer, from [Nether](https://github.com/minetest-mods/nether/tree/c34722d42678a034e3546cbd6ff9774697f5351b), release v3.6.3; see [upstream notice](licenses/nether.md) | [CC BY-SA 4.0](licenses/CC-BY-SA-4.0.txt) |
 

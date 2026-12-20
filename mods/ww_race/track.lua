@@ -6,7 +6,9 @@ for _, name in ipairs({"road", "grass", "rail", "marker", "finish", "bridge", "r
 		"sand", "desert_sand", "shrub", "cobble", "stone_brick", "clay_brick",
 		"castle_window", "castle_banner", "dark_road", "obsidian", "lava", "mese_lamp",
 		"aquarium_water", "aquarium_glass", "aquarium_frame", "coral_cyan", "coral_orange", "coral_pink",
-		"coral_green", "parasol_red", "parasol_blue"}) do
+		"coral_green", "parasol_red", "parasol_blue", "farm_soil", "farm_door",
+		"farm_roof", "farm_fence", "farm_puddle", "straw_bale", "tractor_red",
+		"crop_wheat", "crop_carrot", "crop_pumpkin", "wild_grain", "hay"}) do
 	ids[name] = minetest.get_content_id("ww_race:" .. name)
 end
 local air = minetest.get_content_id("air")
@@ -415,8 +417,260 @@ local function aquapark_tile(x, y, z, def, column)
 	return y <= 14 and ids.aquarium_water or air
 end
 
+local farm_buildings = {
+	{kind = "farmhouse", x = 0, z = -65, w = 18, d = 14, h = 9},
+	{kind = "horse_stable", x = 82, z = -20, w = 20, d = 14, h = 7},
+	{kind = "cow_stable", x = -82, z = 20, w = 20, d = 14, h = 7},
+	{kind = "chicken_coop", x = 0, z = 65, w = 12, d = 10, h = 5},
+}
+
+local farm_corrals = {
+	{kind = "horse", x = 82, z = 5, w = 20, d = 14, gate = "south"},
+	{kind = "cow", x = -82, z = -5, w = 20, d = 14, gate = "north"},
+	{kind = "chicken", x = 0, z = 78, w = 18, d = 8, gate = "south"},
+}
+
+local farm_fields = {
+	{x = -45, z = 60, w = 24, d = 16, crop = "wheat"},
+	{x = 45, z = 60, w = 24, d = 16, crop = "carrot"},
+	{x = 0, z = 5, w = 20, d = 12, crop = "pumpkin"},
+}
+
+local farm_tractor = {x = 45, z = -65}
+-- Twelve bales, evenly spaced around the loop and alternating road edges.
+local farm_bales = {
+	{x = -20, z = -86}, {x = 27, z = -94}, {x = 79, z = -63},
+	{x = 113, z = -21}, {x = 97, z = 39}, {x = 73, z = 78},
+	{x = 28, z = 85}, {x = -35, z = 93}, {x = -79, z = 63},
+	{x = -113, z = 21}, {x = -97, z = -39}, {x = -73, z = -78},
+}
+local farm_trees = {
+	{x = -125, z = -105}, {x = 125, z = -105},
+	{x = -130, z = 105}, {x = 130, z = 105},
+	{x = -135, z = 0}, {x = 135, z = 0},
+	{x = 0, z = 115}, {x = 0, z = -115},
+}
+
+local farm_animals = {}
+local function add_farm_animal_group(name, size, points)
+	for _, point in ipairs(points) do
+		farm_animals[#farm_animals + 1] = {
+			name = name, x = point[1], z = point[2], y = 0.5, size = size,
+			yaw = point[3] or 0,
+		}
+	end
+end
+add_farm_animal_group("horse", 12, {
+	{76, 0, 0}, {86, 0, 1.6}, {76, 8, 3.1}, {86, 8, -1.6},
+})
+add_farm_animal_group("cow", 12, {
+	{-86, -8, 0}, {-76, -8, 1.6}, {-86, 0, 3.1}, {-76, 0, -1.6},
+})
+add_farm_animal_group("chicken", 8, {
+	{-6, 76, 0}, {0, 76, 1.6}, {6, 76, 3.1}, {-6, 80, 0},
+	{0, 80, 1.6}, {6, 80, 3.1}, {-3, 78, -1.6}, {3, 78, 1.6},
+})
+
+local function farm_building_at(x, z)
+	for _, building in ipairs(farm_buildings) do
+		if math.abs(x - building.x) <= building.w / 2
+				and math.abs(z - building.z) <= building.d / 2 then
+			return building
+		end
+	end
+	return nil
+end
+
+local function farm_field_at(x, z)
+	for _, field in ipairs(farm_fields) do
+		local dx, dz = x - field.x, z - field.z
+		if math.abs(dx) <= field.w / 2 and math.abs(dz) <= field.d / 2 then
+			return field, dx, dz
+		end
+	end
+	return nil
+end
+
+local function farm_corral_at(x, z)
+	for _, corral in ipairs(farm_corrals) do
+		local dx, dz = x - corral.x, z - corral.z
+		if math.abs(dx) <= corral.w / 2 and math.abs(dz) <= corral.d / 2 then
+			return corral, dx, dz
+		end
+	end
+	return nil
+end
+
+local function farm_column(x, z, def)
+	return {distance = sim.curve_distance_squared(x, z, def)}
+end
+
+local function farm_structure(x, y, z)
+	local building = farm_building_at(x, z)
+	if building then
+		local dx, dz = x - building.x, z - building.z
+		local hw, hd = building.w / 2, building.d / 2
+		if y >= 1 and y <= building.h then
+			if math.abs(dx) == hw or math.abs(dz) == hd then
+				local door = dz == -hd and ((building.kind == "farmhouse" and math.abs(dx) <= 1)
+					or (building.kind ~= "farmhouse" and math.abs(dx) <= 3))
+				if door and y <= (building.kind == "farmhouse" and 3 or 4) then
+					return ids.farm_door
+				end
+				if y >= 3 and y <= 4 and ((math.abs(dx) == hw and z % 4 == 0)
+						or (math.abs(dz) == hd and x % 4 == 0)) then
+					return ids.castle_window
+				end
+				return building.kind == "farmhouse" and ids.clay_brick or ids.bridge
+			end
+			if building.kind ~= "farmhouse" and y == 1 and (x + z) % 7 == 0 then
+				return ids.hay
+			end
+			return air
+		end
+		if y > building.h and y <= building.h + 4
+				and math.abs(dx) <= hw + 1 and math.abs(dz) <= hd + 1 then
+			local roof_y = building.h + 1 + math.floor((hw - math.abs(dx)) / 3)
+			if y == building.h + 1 or y == roof_y then return ids.farm_roof end
+			return air
+		end
+	end
+
+	local tx, tz = x - farm_tractor.x, z - farm_tractor.z
+	if math.abs(tx) <= 4 and math.abs(tz) <= 3 and y >= 1 and y <= 5 then
+		if (math.abs(tx) >= 3 and math.abs(tz) >= 2 and y <= 2) then
+			return ids.obsidian
+		end
+		if y == 1 and math.abs(tx) <= 2 and math.abs(tz) <= 2 then return ids.farm_door end
+		if y == 2 and math.abs(tx) <= 2 and math.abs(tz) <= 2 then return ids.tractor_red end
+		if y >= 3 and y <= 4 and math.abs(tx) <= 1 and math.abs(tz) <= 1 then
+			if y == 4 or math.abs(tx) == 1 or math.abs(tz) == 1 then return ids.castle_window end
+		end
+		if y == 5 and math.abs(tx) <= 2 and math.abs(tz) <= 2 then return ids.farm_roof end
+		if tx == 2 and tz == -2 and y == 3 then return ids.obsidian end
+		return air
+	end
+
+	for _, tree in ipairs(farm_trees) do
+		local dx, dz = math.abs(x - tree.x), math.abs(z - tree.z)
+		if dx == 0 and dz == 0 and y >= 1 and y <= 5 then return ids.tree end
+		if dx <= 2 and dz <= 2 and y >= 4 and y <= 7
+				and dx + dz + math.abs(y - 5) <= 5 then return ids.leaves end
+	end
+	return nil
+end
+
+local function farm_forest_tile(x, y, z, distance)
+	if x > -120 or math.abs(z) > 108 or distance <= 81 then return nil end
+	local tx, tz = math.floor(x / 12 + 0.5) * 12, math.floor(z / 12 + 0.5) * 12
+	local dx, dz = math.abs(x - tx), math.abs(z - tz)
+	local height = 5 + (math.abs(tx * 3 + tz * 5) % 4)
+	if dx == 0 and dz == 0 and y >= 1 and y <= height then return ids.tree end
+	if dx <= 2 and dz <= 2 and y >= height - 2 and y <= height + 2
+			and dx + dz + math.abs(y - height) <= 4 then return ids.leaves end
+	if y == 1 and (x * 17 + z * 11) % 37 == 0 then return ids.shrub end
+	return nil
+end
+
+local function farm_bale_blocked(x, z)
+	for _, bale in ipairs(farm_bales) do
+		local dx, dz = x - bale.x, z - bale.z
+		if dx * dx + dz * dz <= 1.44 then return true end
+	end
+	return false
+end
+
+local function farm_blocked(x, z)
+	for _, building in ipairs(farm_buildings) do
+		if math.abs(x - building.x) <= building.w / 2 + 1.1
+				and math.abs(z - building.z) <= building.d / 2 + 1.1 then return true end
+	end
+	return math.abs(x - farm_tractor.x) <= 5 and math.abs(z - farm_tractor.z) <= 4
+end
+
+local function farm_wild_plant_at(x, y, z)
+	local gx, gz = math.floor(x / 12 + 0.5) * 12, math.floor(z / 12 + 0.5) * 12
+	local dx, dz = math.abs(x - gx), math.abs(z - gz)
+	local patch = math.abs(gx * 31 + gz * 17) % 5
+	if patch < 2 and dx <= 2 and dz <= 2 then
+		if y == 1 or (y == 2 and (dx + dz) % 2 == 0) then return ids.wild_grain end
+	end
+	if y == 1 and (x * 17 + z * 11) % 31 == 0 then return ids.shrub end
+	return nil
+end
+
+local function farm_tile(x, y, z, def, column, legacy)
+	local distance = (column or farm_column(x, z, def)).distance
+	if y < 0 then return ids.earth end
+	if y == 0 then
+		if distance <= 36 then
+			for i, gate in ipairs(def.gates) do
+				if x == (gate.axis == "x" and gate.value or x)
+						and z == (gate.axis == "z" and gate.value or z)
+						and math.abs((gate.other == "x" and x or z) - gate.center) <= 5 then
+					return i == #def.gates and ids.finish or ids.marker
+				end
+			end
+			if not legacy and sim.on_water(x, z, def) then return ids.farm_puddle end
+			return ids.trail
+		end
+		if not legacy then
+			if farm_building_at(x, z) then return ids.cobble end
+			if farm_corral_at(x, z) then return ids.grass end
+			if farm_field_at(x, z) then return ids.farm_soil end
+			if math.abs(x - farm_tractor.x) <= 4 and math.abs(z - farm_tractor.z) <= 3 then
+				return ids.farm_soil
+			end
+		end
+		return ids.grass
+	end
+	if legacy then return air end
+	local structure = farm_structure(x, y, z)
+	if structure ~= nil then return structure end
+	local forest = farm_forest_tile(x, y, z, distance)
+	if forest ~= nil then return forest end
+	if y == 1 then
+		for _, bale in ipairs(farm_bales) do
+			if x == bale.x and z == bale.z then return ids.straw_bale end
+		end
+	end
+	local corral, corral_dx, corral_dz = farm_corral_at(x, z)
+	if corral and y == 1 then
+		local border = math.abs(corral_dx) == corral.w / 2 or math.abs(corral_dz) == corral.d / 2
+		local gate_side = (corral.gate == "south" and corral_dz == -corral.d / 2)
+			or (corral.gate == "north" and corral_dz == corral.d / 2)
+		if border and not (gate_side and math.abs(corral_dx) <= 2) then
+			return ids.farm_fence
+		end
+	end
+	local field, dx, dz = farm_field_at(x, z)
+	if field and y >= 1 and y <= 2 then
+		local border = math.abs(dx) == field.w / 2 or math.abs(dz) == field.d / 2
+		if y == 1 and border and (x + z) % 4 ~= 0 then return ids.farm_fence end
+		if not border then
+			if field.crop == "pumpkin" then
+				if y == 1 and dx % 3 == 0 and dz % 3 == 0 then return ids.crop_pumpkin end
+				if (dx + dz) % 2 == 0 then return ids.crop_carrot end
+			elseif dz % 2 == 0 then
+				return ids["crop_" .. field.crop]
+			end
+		end
+	end
+	if y == 1 and distance > 36 and ((math.abs(x) == 118 and math.abs(z) <= 94)
+			or (math.abs(z) == 94 and math.abs(x) <= 118)) and (x + z) % 4 ~= 0 then
+		return ids.rail
+	end
+	if y >= 1 and y <= 2 and distance > 49 and not corral and not field
+			and x > -120 and math.abs(x) < 118 and math.abs(z) < 94 then
+		local wild = farm_wild_plant_at(x, y, z)
+		if wild then return wild end
+	end
+	return air
+end
+
 local function course_tile(x, y, z, name, column)
 	local def = sim.tracks[name]
+	if name == "farm" then return farm_tile(x, y, z, def, column) end
 	if name == "aquapark" then return aquapark_tile(x, y, z, def, column) end
 	local dinosaur = name == "dinosaur"
 	local castle = name == "castle"
@@ -455,20 +709,24 @@ local function course_tile(x, y, z, name, column)
 end
 
 minetest.register_on_generated(function(minp, maxp)
-	if maxp.y < -2 or minp.y > 36 or maxp.z < -112 or minp.z > 112 then return end
+	if maxp.y < -2 or minp.y > 36 then return end
 	for name, def in pairs(sim.tracks) do
-		if maxp.x >= def.offset - 112 and minp.x <= def.offset + 112 then
+		local bound_x, bound_z = def.bounds_x or 112, def.bounds_z or 112
+		if maxp.z >= -bound_z and minp.z <= bound_z
+				and maxp.x >= def.offset - bound_x and minp.x <= def.offset + bound_x then
 			local vm, emin, emax = minetest.get_mapgen_object("voxelmanip")
 			local area = VoxelArea:new({MinEdge = emin, MaxEdge = emax})
 			local data = vm:get_data()
 			local param2 = name == "aquapark" and vm:get_param2_data()
-			for z = math.max(minp.z, -112), math.min(maxp.z, 112) do
-				for x = math.max(minp.x, def.offset - 112), math.min(maxp.x, def.offset + 112) do
+			for z = math.max(minp.z, -bound_z), math.min(maxp.z, bound_z) do
+				for x = math.max(minp.x, def.offset - bound_x), math.min(maxp.x, def.offset + bound_x) do
 					local local_x = x - def.offset
 					local column
 					local dinosaur, castle, monster = name == "dinosaur", name == "castle", name == "monster"
 					if name == "aquapark" then
 						column = aquapark_column(local_x, z, def)
+					elseif name == "farm" then
+						column = farm_column(local_x, z, def)
 					elseif math.abs(local_x) > (monster and 66 or (dinosaur or castle) and 62 or 45)
 						or math.abs(z) > (monster and 62 or castle and 57 or dinosaur and 54 or 40) then
 						column = monster and monster_height(local_x, z)
@@ -557,6 +815,73 @@ minetest.register_globalstep(function()
 	local minp = {x = math.max(job.bx * 16, offset - 112), y = -2, z = math.max(job.bz * 16, -112)}
 	local maxp = {x = math.min(job.bx * 16 + 15, offset + 112), y = 36, z = math.min(job.bz * 16 + 15, 112)}
 	upgrade_aquapark(job, minp, maxp)
+end)
+
+-- Upgrade farm chunks generated before the later scenery and hazard additions.
+-- Only original terrain is replaced; nodes changed by players are preserved.
+local farm_migrations, farm_migration_seen = {}, {}
+local farm_migration_storage = minetest.get_mod_storage()
+minetest.register_lbm({
+	label = "Upgrade existing Farm Finale terrain",
+	name = "ww_race:upgrade_farm_v1",
+	nodenames = {"ww_race:trail", "ww_race:road", "ww_race:grass", "ww_race:dirt",
+		"ww_race:farm_soil", "ww_race:cobble", "ww_race:earth", "ww_race:sand"},
+	run_at_every_load = true,
+	action = function(pos)
+		local offset = sim.tracks.farm.offset
+		if pos.y ~= 0 or math.abs(pos.x - offset) > 150 or math.abs(pos.z) > 130 then
+			return
+		end
+		local bx, bz = math.floor(pos.x / 16), math.floor(pos.z / 16)
+		local key = ("farm_v1:%d:%d"):format(bx, bz)
+		if farm_migration_seen[key] then return end
+		farm_migration_seen[key] = true
+		if farm_migration_storage:get_int(key) == 0 then
+			-- Recently loaded blocks are upgraded first, so nearby racing terrain improves immediately.
+			table.insert(farm_migrations, 1, {bx = bx, bz = bz, key = key})
+		end
+	end,
+})
+
+local function upgrade_farm(job, minp, maxp)
+	local def = sim.tracks.farm
+	local vm = VoxelManip()
+	local emin, emax = vm:read_from_map(minp, maxp)
+	local area = VoxelArea:new({MinEdge = emin, MaxEdge = emax})
+	local data = vm:get_data()
+	local changed = false
+	for z = minp.z, maxp.z do
+		for x = minp.x, maxp.x do
+			local local_x = x - def.offset
+			local column = farm_column(local_x, z, def)
+			for y = minp.y, maxp.y do
+				local index = area:index(x, y, z)
+				if data[index] == farm_tile(local_x, y, z, def, column, true) then
+					local replacement = farm_tile(local_x, y, z, def, column, false)
+					if replacement ~= data[index] then
+						data[index] = replacement
+						changed = true
+					end
+				end
+			end
+		end
+	end
+	if changed then
+		vm:set_data(data)
+		vm:write_to_map()
+	end
+	vm:close()
+	farm_migration_storage:set_int(job.key, 1)
+end
+
+minetest.register_globalstep(function()
+	local job = table.remove(farm_migrations, 1)
+	if not job then return end
+	local offset = sim.tracks.farm.offset
+	local minp = {x = math.max(job.bx * 16, offset - 150), y = -2, z = math.max(job.bz * 16, -130)}
+	local maxp = {x = math.min(job.bx * 16 + 15, offset + 150), y = 16,
+		z = math.min(job.bz * 16 + 15, 130)}
+	upgrade_farm(job, minp, maxp)
 end)
 
 local surrounding_dinosaurs = {
@@ -695,6 +1020,9 @@ return {tile = tile, course_tile = course_tile, hill_height = hill_height,
 	castle_animals = castle_animals, castle_blocked = castle_blocked,
 	monster_lamps = monster_lamps, monster_spectators = monster_spectators,
 	aquapark_fish = aquapark_fish, aquapark_blocked = aquapark_blocked,
+	farm_buildings = farm_buildings, farm_fields = farm_fields, farm_corrals = farm_corrals,
+	farm_tractor = farm_tractor, farm_animals = farm_animals, farm_bales = farm_bales,
+	farm_blocked = farm_blocked, farm_bale_blocked = farm_bale_blocked,
 	restore_dirt_mark = restore_dirt_mark,
 	place_arrows = place_arrows, mark_grass_as_dirt = mark_grass_as_dirt}
 end

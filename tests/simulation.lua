@@ -1,5 +1,8 @@
 return function(sim, track)
 	local s = sim.new()
+	local function farm_blocker(x, z)
+		return track.farm_blocked(x, z) or track.farm_bale_blocked(x, z)
+	end
 	local function cross(gate)
 		local before = {[gate.axis] = gate.value - gate.direction,
 			[gate.other] = gate.center}
@@ -109,6 +112,19 @@ return function(sim, track)
 	oily.x, oily.z, oily.speed = 20, -22, 0
 	for _ = 1, 25 do sim.step(oily, {}, 0.05) end
 	assert(oily.oil_time == 0, "oil feedback did not expire after leaving the slick")
+	for _, patch in ipairs(sim.tracks.farm.puddles) do
+		assert(sim.on_road(patch.x, patch.z, sim.tracks.farm), "farm puddle is off the road")
+		assert(sim.on_water(patch.x, patch.z, sim.tracks.farm)
+			and sim.surface_at(patch.x, patch.z, sim.tracks.farm) == "water",
+			"farm puddle is not classified as water")
+		local puddle = sim.new("farm")
+		puddle.x, puddle.z, puddle.speed = patch.x, patch.z, 9
+		for _ = 1, 30 do
+			puddle.x, puddle.z = patch.x, patch.z
+			sim.step(puddle, {up = true}, 0.05)
+		end
+		assert(puddle.speed <= 3.001, "farm puddle did not slow the kart")
+	end
 	assert(sim.surface_at(0, 0, sim.tracks.castle) == "grass"
 		and sim.surface_at(0, 0, sim.tracks.dinosaur) == "sand"
 		and sim.surface_at(0, 0, sim.tracks.monster) == "lava",
@@ -135,7 +151,7 @@ return function(sim, track)
 	local randomly_routed_bot = sim.new_bot("meadow")
 	math.random = random
 	assert(randomly_routed_bot.route_index == 6, "bot did not randomly select a route at spawn")
-	for _, name in ipairs({"meadow", "dinosaur", "castle", "monster", "aquapark"}) do
+	for _, name in ipairs({"meadow", "dinosaur", "castle", "monster", "aquapark", "farm"}) do
 		local routes = {}
 		for route_index = 1, 6 do
 			local bot = sim.new_bot(name, nil, route_index)
@@ -143,7 +159,8 @@ return function(sim, track)
 			local styles, minimum_speed, maximum_speed = {}, math.huge, 0
 			for _ = 1, 16000 do
 				local blocker = name == "castle" and track.castle_blocked
-					or name == "aquapark" and track.aquapark_blocked or nil
+					or name == "aquapark" and track.aquapark_blocked
+					or name == "farm" and farm_blocker or nil
 				sim.step_bot(bot, 0.05, blocker)
 				styles[bot.style_index] = true
 				if bot.state.speed > 0 then
@@ -206,7 +223,8 @@ return function(sim, track)
 			local desired = math.atan2(-dx, dz)
 			local difference = (desired - s.yaw + math.pi) % (2 * math.pi) - math.pi
 			local blocker = name == "castle" and track.castle_blocked
-				or name == "aquapark" and track.aquapark_blocked or nil
+				or name == "aquapark" and track.aquapark_blocked
+				or name == "farm" and farm_blocker or nil
 			sim.step(s, {up = true, left = difference > 0.04, right = difference < -0.04}, 0.05, blocker)
 			assert(not s.wrong_way, name .. " warned during a forward lap")
 			steps = steps + 1
@@ -257,6 +275,15 @@ return function(sim, track)
 	drive("aquapark", aquapark_route)
 	drive("aquapark", aquapark_route, 3)
 	drive("aquapark", aquapark_route, -3)
+	local farm_route = {}
+	for i = 3, #sim.tracks.farm.path do
+		farm_route[#farm_route + 1] = sim.tracks.farm.path[i]
+	end
+	farm_route[#farm_route + 1] = sim.tracks.farm.path[1]
+	farm_route[#farm_route + 1] = sim.tracks.farm.path[2]
+	drive("farm", farm_route)
+	drive("farm", farm_route, 3)
+	drive("farm", farm_route, -3)
 	local aquarium_wall = sim.new("aquapark")
 	aquarium_wall.x, aquarium_wall.z, aquarium_wall.yaw = 7, 42, 0
 	for _ = 1, 80 do sim.step(aquarium_wall, {up = true}, 0.1, track.aquapark_blocked) end
@@ -297,7 +324,7 @@ return function(sim, track)
 	for _ = 1, 30 do sim.step(sliding, {up = true}, 0.05, track.castle_blocked) end
 	assert(sliding.x > 6 and sliding.z < -19 and not track.castle_blocked(sliding.x, sliding.z),
 		"kart could not slide along a castle wall")
-	for _, name in ipairs({"meadow", "dinosaur", "castle", "monster", "aquapark"}) do
+	for _, name in ipairs({"meadow", "dinosaur", "castle", "monster", "aquapark", "farm"}) do
 		s = sim.new(name)
 		s.x, s.yaw, s.speed = 10, math.pi / 2, 9
 		for _ = 1, 20 do sim.step(s, {up = true}, 0.05) end
