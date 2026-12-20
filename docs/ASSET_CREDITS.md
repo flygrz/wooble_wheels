@@ -5,7 +5,7 @@ copies from the Debian/Ubuntu `luanti-game-minetest` package version
 `5.8.0.40.gc7be7c1-4`, whose upstream revision is `c7be7c1` in
 [Minetest Game](https://github.com/luanti-org/minetest_game/tree/c7be7c1).
 Texture modifiers used at runtime do not change the distributed files.
-The relevant original upstream notices are preserved in [licenses](licenses/).
+Relevant upstream notices or excerpts are preserved in [licenses](licenses/).
 
 | Files under `mods/ww_race/` | Upstream source | Credits | License |
 | --- | --- | --- | --- |
@@ -113,7 +113,7 @@ The following sound files are unmodified apart from renaming:
 | `ww_note_c.ogg`, `ww_note_e.ogg`, `ww_note_g.ogg` | `mesecons_noteblock_c2.ogg`, `mesecons_noteblock_e2.ogg`, and `mesecons_noteblock_g2.ogg` by Jordach and Mesecons authors, from [Mesecons](https://github.com/minetest-mods/mesecons/tree/aca87dbd448637d2dc80e59e909425932acd6c84), release 2026-09-09; see [upstream notice](licenses/mesecons_noteblock.txt) | [CC BY 3.0](licenses/CC-BY-3.0.txt) |
 | `ww_ambience_meadow.ogg`, `ww_ambience_dinosaur.ogg`, `ww_ambience_castle.ogg` | `animalia_bluebird.1.ogg`, `animalia_cardinal.1.ogg`, and `animalia_pig.1.ogg`, respectively, from Animalia by ElCeejo, revision linked above | [MIT](licenses/animalia.txt) |
 | `ww_ambience_aquapark.ogg` | `animalia_frog_1.ogg` from Animalia by ElCeejo, revision linked above | [MIT](licenses/animalia.txt) |
-| `ww_ambience_monster.ogg` | `mobs_mesemonster.ogg` by Cyberpangolin, from Mobs Monster, revision linked above | [WTFPL](licenses/WTFPL.txt); see [upstream notice](licenses/mobs_monster.txt) |
+| `ww_ambience_monster.ogg` | `monster_01.ogg` by rubberduck, from [80 CC0 creature SFX](https://opengameart.org/content/80-cc0-creature-sfx) | [CC0 1.0](licenses/CC0-1.0.txt) |
 | `ww_lava_bubble.ogg` | `nether_lava_bubble.ogg` by Treer, from [Nether](https://github.com/minetest-mods/nether/tree/c34722d42678a034e3546cbd6ff9774697f5351b), release v3.6.3; see [upstream notice](licenses/nether.md) | [CC BY-SA 4.0](licenses/CC-BY-SA-4.0.txt) |
 
 Astrobe converted and resampled the music from its original recordings.
