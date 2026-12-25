@@ -1,5 +1,8 @@
 # Wobble Wheels
 
+[![ContentDB](https://content.luanti.org/packages/flygrz/wooble_wheels/shields/title/)](https://content.luanti.org/packages/flygrz/wooble_wheels/)
+[![ContentDB](https://content.luanti.org/packages/flygrz/wooble_wheels/shields/downloads/)](https://content.luanti.org/packages/flygrz/wooble_wheels/)
+
 A small Luanti kart-racing prototype: six drivers, six tracks, three laps,
 and an optional local computer opponent. Flower Meadow crosses a river on two
 bridges; Dinosaur Valley winds through a desert with palms, mesas and large
