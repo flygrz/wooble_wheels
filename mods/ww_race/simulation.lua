@@ -21,6 +21,7 @@ sim.tracks = {
 			{x = -10, z = 22, direction = "west", surface = "road"},
 		}},
 	dinosaur = {offset = 1536, start_z = -35, outer_x = 52, outer_z = 46, surface = "trail",
+		bounds_x = 132,
 		path = {
 			{x = -18, z = -35}, {x = 0, z = -35}, {x = 18, z = -34},
 			{x = 34, z = -27}, {x = 44, z = -16}, {x = 44, z = -4},

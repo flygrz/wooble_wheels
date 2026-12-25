@@ -2,6 +2,18 @@
 
 Notable changes to Wobble Wheels are recorded here.
 
+## Unreleased
+
+### Added
+
+- Dinosaur Valley's outside-course volcano, with a lava crater, lava streams,
+  three active smoke fountains and a surrounding selva.
+
+### Changed
+
+- Existing Dinosaur Valley chunks are upgraded as they load without overwriting
+  player changes.
+
 ## v0.2.1 - 2026-12-20
 
 ### Changed
