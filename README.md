@@ -5,11 +5,12 @@
 
 A small Luanti kart-racing prototype: six drivers, six tracks, three laps,
 and an optional local computer opponent. Flower Meadow crosses a river on two
-bridges; Dinosaur Valley winds through a desert with palms, mesas and large
-dinosaur spectators. Castle Circuit winds around a castle, with pigs and
-donkeys beside the road and a village in the countryside. Monster Hollow winds
-past glowing purple water, lamps and friendly monsters at night. Aquapark Reef winds
-through a glass tunnel beneath a tropical aquarium filled with coral and fish.
+bridges; Dinosaur Valley winds through a desert with palms, mesas, a smoking
+volcano surrounded by selva and large dinosaur spectators. Castle Circuit winds
+around a castle, with pigs and donkeys beside the road and a village in the
+countryside. Monster Hollow winds past glowing purple water, lamps and friendly
+monsters at night. Aquapark Reef winds through a glass tunnel beneath a tropical
+aquarium filled with coral and fish.
 Farm Finale is a twice-length farm circuit with a farmhouse, horse and cow
 stables, populated corrals, dense crop fields, a western forest, wild grain,
 puddles, twelve straw bales and a tractor.
@@ -112,6 +113,10 @@ The entire Aquapark course runs through a glass tunnel, with water, coral and
 swimming fish outside. Its walls keep karts on the course. Previously generated
 Aquapark terrain is upgraded as it loads; nodes changed by players are left
 alone when they differ from the original terrain.
+Dinosaur Valley also has an outside-course volcano with a lava crater, lava
+streams and three active smoke fountains, surrounded by dense selva. Previously
+generated Dinosaur Valley terrain is upgraded as it loads without overwriting
+player changes.
 Farm Finale is about twice as long as the other courses. Its farmhouse, horse
 stable, cow stable, chicken coop, populated corrals, dense crop rows, western
 forest and tractor are beside the racing line; the buildings and tractor have
@@ -244,8 +249,10 @@ The cart, Riley, icon and scenery use Minetest Game assets; Knight Rowan uses
 3D Armor textures, Mittens, Finn, Henrietta, the pigs, farm animals and aquarium
 fish use Animalia models, the donkeys are from Mobs Andes (CC BY-SA 4.0), and the
 monster model is from Mobs Monster.
-The dinosaur models are by WeaponGuy and Quaternius (CC0). Music by Eric Skiff
-and sound effects from Luanti mods are credited individually in the
+The dinosaur models are by WeaponGuy and Quaternius (CC0). The volcano and
+selva reuse Minetest Game textures under CC BY-SA 3.0; smoke uses Ferk's CC0
+`default_item_smoke.png`. Music by Eric Skiff and sound effects from Luanti mods
+are credited individually in the
 [asset credits](docs/ASSET_CREDITS.md) and [licenses](LICENSE.md).
 AI assisted in planning and writing the prototype code and documentation;
 a human maintainer should review and test these contributions before release.

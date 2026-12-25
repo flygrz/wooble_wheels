@@ -296,6 +296,37 @@ local bots = {}
 local joining = {}
 local selected_drivers = {}
 local sceneries = {}
+local volcano_spawners = {}
+
+local function stop_volcano_smoke()
+	for _, id in ipairs(volcano_spawners) do
+		minetest.delete_particlespawner(id)
+	end
+	volcano_spawners = {}
+end
+
+local function start_volcano_smoke()
+	if #volcano_spawners > 0 then return end
+	local offset = sim.tracks.dinosaur.offset
+	for _, vent in ipairs(track.volcano_vents) do
+		local pos = {x = offset + vent.x, y = vent.y, z = vent.z}
+		local id = minetest.add_particlespawner({
+			amount = 6, time = 0,
+			minpos = {x = pos.x - 0.6, y = pos.y, z = pos.z - 0.6},
+			maxpos = {x = pos.x + 0.6, y = pos.y + 0.4, z = pos.z + 0.6},
+			minvel = {x = -0.8, y = 3.5, z = -0.8},
+			maxvel = {x = 0.8, y = 6.5, z = 0.8},
+			minacc = {x = -0.12, y = 0.1, z = -0.12},
+			maxacc = {x = 0.12, y = 0.35, z = 0.12},
+			minexptime = 2.5, maxexptime = 4.5,
+			minsize = 1.5, maxsize = 3.5,
+			collisiondetection = false, vertical = false,
+			texture = "default_item_smoke.png", glow = 2,
+		})
+		if id and id >= 0 then volcano_spawners[#volcano_spawners + 1] = id end
+	end
+end
+
 local kart_collision_radius = 2.5
 local race_host, open_track
 local bot_names = {"Pip", "Dash", "Bumble", "Skipper", "Zippy", "Tinker", "Waffles", "Comet"}
@@ -366,6 +397,9 @@ local function cleanup(name)
 			end
 			sceneries[session.track_name] = nil
 		end
+	end
+	if session.track_name == "dinosaur" and not in_use then
+		stop_volcano_smoke()
 	end
 end
 
@@ -491,6 +525,7 @@ local function start_scenery(track_name)
 			pos = {x = sim.tracks[track_name].offset + definition.x, y = definition.y, z = definition.z},
 		})
 	end
+	if track_name == "dinosaur" then start_volcano_smoke() end
 	update_scenery(track_name)
 end
 
@@ -1072,6 +1107,8 @@ minetest.register_globalstep(function(dt)
 end)
 
 if minetest.settings:get_bool("ww_run_tests", false) then
+	start_volcano_smoke()
+	assert(#volcano_spawners == #track.volcano_vents, "volcano smoke spawners were not created")
 	dofile(path .. "/../../tests/simulation.lua")(sim, track)
 	dofile(path .. "/../../tests/track.lua")(track, sim)
 	dofile(path .. "/../../tests/audio.lua")(dofile(path .. "/audio.lua"))

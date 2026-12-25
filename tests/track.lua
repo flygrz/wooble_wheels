@@ -347,6 +347,46 @@ return function(track, sim)
 	end
 	assert(dinosaur_species.brontosaurus and dinosaur_species.triceratops and dinosaur_species.trex,
 		"missing surrounding dinosaur species")
+	local volcano, selva = track.volcano, track.selva
+	assert(volcano and selva and #track.volcano_vents == 3,
+		"volcano smoke vents are missing")
+	assert(not sim.on_road(volcano.x, volcano.z, sim.tracks.dinosaur),
+		"volcano overlaps the racing line")
+	local crater_lava, volcano_rock = false, false
+	for y = 1, 36 do
+		local name = minetest.get_name_from_content_id(
+			track.course_tile(volcano.x, y, volcano.z, "dinosaur"))
+		crater_lava = crater_lava or name == "ww_race:lava"
+		volcano_rock = volcano_rock or name == "ww_race:obsidian"
+	end
+	assert(crater_lava and volcano_rock, "volcano needs a lava crater and rocky slopes")
+	for _, vent in ipairs(track.volcano_vents) do
+		assert(vent.y > 0 and vent.y <= 36 and not sim.on_road(vent.x, vent.z, sim.tracks.dinosaur),
+			"volcano vent is invalid or on the road")
+	end
+	local selva_trunk, selva_leaves, selva_grass = false, false, false
+	for x = 60, 130, 10 do
+		for z = -10, 60, 10 do
+			local dx, dz = x - volcano.x, z - volcano.z
+			local distance = dx * dx + dz * dz
+			if distance >= (volcano.radius + 1) ^ 2 and distance <= selva.radius ^ 2
+					and (math.abs(x) > 62 or math.abs(z) > 54) then
+				for y = 1, 36 do
+					local name = minetest.get_name_from_content_id(
+						track.course_tile(x, y, z, "dinosaur"))
+					selva_trunk = selva_trunk or name == "ww_race:jungle_tree"
+					selva_leaves = selva_leaves or name == "ww_race:jungle_leaves"
+					selva_grass = selva_grass or name == "ww_race:grass"
+					if name ~= "air" then
+						assert(not sim.on_road(x, z, sim.tracks.dinosaur),
+							"selva overlaps the racing line")
+					end
+				end
+			end
+		end
+	end
+	assert(selva_trunk and selva_leaves and selva_grass,
+		"selva needs dense jungle trees, foliage and ground cover")
 	local mod_path = minetest.get_modpath("ww_race")
 	local files = {}
 	for _, directory in ipairs({"models", "textures"}) do

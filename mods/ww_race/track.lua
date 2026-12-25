@@ -98,7 +98,7 @@ local function scenery_column(x, z, dinosaur)
 	return {height = height_at(x, z), tx = tx, tz = tz, tree_height = height_at(tx, tz)}
 end
 
-local function scenery(x, y, z, dinosaur, column)
+local function base_scenery(x, y, z, dinosaur, column)
 	column = column or scenery_column(x, z, dinosaur)
 	local height, tx, tz, tree_height = column.height, column.tx, column.tz, column.tree_height
 	if y <= height then
@@ -136,6 +136,110 @@ local function scenery(x, y, z, dinosaur, column)
 		end
 	end
 	return air
+end
+
+-- The volcano and its selva are outside the dinosaur course's inner boundary.
+local volcano = {x = 94, z = 24, radius = 15, crater_radius = 4, height = 25}
+volcano.base = desert_height(volcano.x, volcano.z)
+local selva = {x = volcano.x, z = volcano.z, radius = 30}
+
+local function volcano_column(x, z)
+	local dx, dz = x - volcano.x, z - volcano.z
+	local distance = math.sqrt(dx * dx + dz * dz)
+	if distance > volcano.radius then return nil end
+	local base = desert_height(x, z)
+	local height
+	if distance <= volcano.crater_radius then
+		height = volcano.base + volcano.height - 4
+	else
+		local slope = (distance - volcano.crater_radius)
+			/ (volcano.radius - volcano.crater_radius)
+		height = math.max(base, volcano.base
+			+ math.floor(volcano.height * (1 - slope)))
+	end
+	return {distance = distance, dx = dx, dz = dz, base = base,
+		height = height, crater = distance <= volcano.crater_radius}
+end
+
+local function volcano_scenery(x, y, z, column)
+	if y > column.height then return air end
+	if column.crater then
+		if y == column.height then return ids.lava end
+		return ids.obsidian
+	end
+	if y == column.height then
+		local stream = (column.dx > 0 and math.abs(column.dz) <= 1)
+			or (column.dz > 0 and math.abs(column.dx) <= 1)
+		if stream and column.distance > volcano.crater_radius + 1
+				and column.distance < volcano.radius - 2 then
+			return ids.lava
+		end
+		return ids.obsidian
+	end
+	if y >= column.height - 2 then return ids.cliff end
+	return ids.obsidian
+end
+
+local volcano_vents = {
+	{x = volcano.x, z = volcano.z},
+	{x = volcano.x + 7, z = volcano.z},
+	{x = volcano.x, z = volcano.z + 7},
+}
+for _, vent in ipairs(volcano_vents) do
+	local column = volcano_column(vent.x, vent.z)
+	vent.y = column.height + 1
+end
+
+local function selva_column(x, z)
+	-- Keep the complete ring beyond the inner course boundary.
+	if math.abs(x) <= 62 and math.abs(z) <= 54 then return nil end
+	local dx, dz = x - selva.x, z - selva.z
+	if dx * dx + dz * dz > selva.radius * selva.radius or volcano_column(x, z) then
+		return nil
+	end
+	local spacing = 10
+	local tx = math.floor((x + spacing / 2) / spacing) * spacing
+	local tz = math.floor((z + spacing / 2) / spacing) * spacing
+	local tree_dx, tree_dz = tx - selva.x, tz - selva.z
+	local tree_height = desert_height(tx, tz)
+	local tree = tree_dx * tree_dx + tree_dz * tree_dz <= selva.radius * selva.radius
+		and not volcano_column(tx, tz)
+		and (math.abs(tx) > 62 or math.abs(tz) > 54)
+		and (tx * 3 + tz * 5) % 7 ~= 0 and tree_height < 18
+	return {height = desert_height(x, z), tx = tx, tz = tz,
+		tree_height = tree_height, tree = tree}
+end
+
+local function selva_scenery(x, y, z, column)
+	if y <= column.height then
+		if y == column.height then return ids.grass end
+		return ids.earth
+	end
+	if column.tree then
+		local dx, dz, dy = math.abs(x - column.tx), math.abs(z - column.tz),
+			y - column.tree_height
+		if dx == 0 and dz == 0 and dy >= 1 and dy <= 7 then
+			return ids.jungle_tree
+		elseif dy >= 6 and dy <= 9
+				and ((dx <= 3 and dz <= 1) or (dz <= 3 and dx <= 1)) then
+			return ids.jungle_leaves
+		end
+	end
+	if y == column.height + 1 and (x * 17 + z * 11) % 13 == 0 then
+		if (x + z) % 2 == 0 then return ids.shrub end
+		return flowers[(math.abs(x * 31 + z * 17) % #flowers) + 1]
+	end
+	return air
+end
+
+local function scenery(x, y, z, dinosaur, column)
+	if dinosaur then
+		local volcano_info = volcano_column(x, z)
+		if volcano_info then return volcano_scenery(x, y, z, volcano_info) end
+		local selva_info = selva_column(x, z)
+		if selva_info then return selva_scenery(x, y, z, selva_info) end
+	end
+	return base_scenery(x, y, z, dinosaur, column)
 end
 
 local castle_houses = {
@@ -337,7 +441,7 @@ end
 
 local function legacy_aquapark_tile(x, y, z, def, column)
 	if math.abs(x) > 66 or math.abs(z) > 62 then
-		return scenery(x, y, z, true, column)
+		return base_scenery(x, y, z, true, column)
 	end
 	local distance = column and column.distance or sim.curve_distance_squared(x, z, def)
 	if y < 0 then return ids.sand end
@@ -708,6 +812,33 @@ local function course_tile(x, y, z, name, column)
 	return air
 end
 
+-- The pre-volcano Dinosaur Valley terrain, used only by the migration below.
+local function legacy_dinosaur_tile(x, y, z, def, column)
+	if math.abs(x) > 62 or math.abs(z) > 54 then
+		return base_scenery(x, y, z, true, column)
+	end
+	if y == 0 then
+		if sim.on_road(x, z, def) then
+			for i, gate in ipairs(def.gates) do
+				if x == (gate.axis == "x" and gate.value or x)
+						and z == (gate.axis == "z" and gate.value or z)
+						and math.abs((gate.other == "x" and x or z) - gate.center) <= 5 then
+					return i == #def.gates and ids.finish or ids.marker
+				end
+			end
+			return ids.trail
+		end
+		return ids.sand
+	elseif y == 1 then
+		if (math.abs(x) == 54 and math.abs(z) <= 48)
+				or (math.abs(z) == 48 and math.abs(x) <= 54) then return ids.rail end
+		if not sim.on_road(x, z, def) and (x * 17 + z * 11) % 37 == 0 then
+			return ids.shrub
+		end
+	end
+	return air
+end
+
 minetest.register_on_generated(function(minp, maxp)
 	if maxp.y < -2 or minp.y > 36 then return end
 	for name, def in pairs(sim.tracks) do
@@ -884,6 +1015,76 @@ minetest.register_globalstep(function()
 	upgrade_farm(job, minp, maxp)
 end)
 
+-- Upgrade old Dinosaur Valley chunks without overwriting player changes.
+local dinosaur_migrations, dinosaur_migration_seen = {}, {}
+local dinosaur_migration_storage = minetest.get_mod_storage()
+minetest.register_lbm({
+	label = "Upgrade existing Dinosaur Valley terrain",
+	name = "ww_race:upgrade_dinosaur_v1",
+	nodenames = {"ww_race:sand", "ww_race:desert_sand", "ww_race:cliff",
+		"ww_race:trail", "ww_race:road", "ww_race:marker", "ww_race:finish",
+		"ww_race:grass", "ww_race:earth", "ww_race:dirt"},
+	run_at_every_load = true,
+	action = function(pos)
+		local def = sim.tracks.dinosaur
+		if pos.y ~= 0 or math.abs(pos.x - def.offset) > (def.bounds_x or 112)
+				or math.abs(pos.z) > (def.bounds_z or 112) then return end
+		local bx, bz = math.floor(pos.x / 16), math.floor(pos.z / 16)
+		local key = ("dinosaur_v1:%d:%d"):format(bx, bz)
+		if dinosaur_migration_seen[key] then return end
+		dinosaur_migration_seen[key] = true
+		if dinosaur_migration_storage:get_int(key) == 0 then
+			table.insert(dinosaur_migrations, 1, {bx = bx, bz = bz, key = key})
+		end
+	end,
+})
+
+local function upgrade_dinosaur(job, minp, maxp)
+	local def = sim.tracks.dinosaur
+	local vm = VoxelManip()
+	local emin, emax = vm:read_from_map(minp, maxp)
+	local area = VoxelArea:new({MinEdge = emin, MaxEdge = emax})
+	local data = vm:get_data()
+	local changed = false
+	for z = minp.z, maxp.z do
+		for x = minp.x, maxp.x do
+			local local_x = x - def.offset
+			local column
+			if math.abs(local_x) > 62 or math.abs(z) > 54 then
+				column = scenery_column(local_x, z, true)
+			end
+			for y = minp.y, maxp.y do
+				local index = area:index(x, y, z)
+				if data[index] == legacy_dinosaur_tile(local_x, y, z, def, column) then
+					local replacement = course_tile(local_x, y, z, "dinosaur", column)
+					if replacement ~= data[index] then
+						data[index] = replacement
+						changed = true
+					end
+				end
+			end
+		end
+	end
+	if changed then
+		vm:set_data(data)
+		vm:write_to_map()
+	end
+	vm:close()
+	dinosaur_migration_storage:set_int(job.key, 1)
+end
+
+minetest.register_globalstep(function()
+	local job = table.remove(dinosaur_migrations, 1)
+	if not job then return end
+	local def = sim.tracks.dinosaur
+	local bound_x, bound_z = def.bounds_x or 112, def.bounds_z or 112
+	local minp = {x = math.max(job.bx * 16, def.offset - bound_x), y = -2,
+		z = math.max(job.bz * 16, -bound_z)}
+	local maxp = {x = math.min(job.bx * 16 + 15, def.offset + bound_x), y = 36,
+		z = math.min(job.bz * 16 + 15, bound_z)}
+	upgrade_dinosaur(job, minp, maxp)
+end)
+
 local surrounding_dinosaurs = {
 	{name = "brontosaurus", x = -5, z = -66, size = 100, yaw = 0},
 	{name = "triceratops", x = 70, z = -10, size = 95, yaw = 1.6},
@@ -1017,6 +1218,7 @@ minetest.register_lbm({
 
 return {tile = tile, course_tile = course_tile, hill_height = hill_height,
 	desert_height = desert_height, surrounding_dinosaurs = surrounding_dinosaurs,
+	volcano = volcano, volcano_vents = volcano_vents, selva = selva,
 	castle_animals = castle_animals, castle_blocked = castle_blocked,
 	monster_lamps = monster_lamps, monster_spectators = monster_spectators,
 	aquapark_fish = aquapark_fish, aquapark_blocked = aquapark_blocked,

@@ -103,7 +103,8 @@ The six courses are:
 
 - **Flower Meadow** — a compact course with two bridges over a river.
 - **Dinosaur Valley** — a desert trail with palms, mesas and dinosaur
-  spectators.
+  spectators, plus an outside-course volcano with active smoke fountains and a
+  surrounding selva.
 - **Castle Circuit** — a winding route around a castle and nearby village.
 - **Monster Hollow** — a nighttime course with glowing purple water and
   friendly monster spectators. The water is harmless.
