@@ -4,6 +4,7 @@ import os
 import signal
 import subprocess
 import sys
+import socket
 from pathlib import Path
 
 from PyQt6.QtCore import QTimer
@@ -21,7 +22,9 @@ from PyQt6.QtWidgets import (
 )
 
 
-LUANTI = Path("/snap/bin/luanti")
+FORK_LUANTI = Path.home() / "repos" / "luanti" / "bin" / "luanti"
+SNAP_LUANTI = Path("/snap/bin/luanti")
+LUANTI = FORK_LUANTI if FORK_LUANTI.exists() else SNAP_LUANTI
 WORLD = Path.home() / "wobble-worlds" / "wobble-together"
 CLIENT_DIR = Path.home() / "wobble-clients"
 SERVER_CONFIG = CLIENT_DIR / "server.conf"
@@ -49,6 +52,11 @@ class RunnerWindow(QMainWindow):
         layout.addWidget(QLabel("Server"))
         self.server_status = QLabel("Stopped")
         layout.addWidget(self.server_status)
+        self.local_address_label = QLabel(
+            f"Local address: {self.get_local_ip_address()}"
+        )
+        layout.addWidget(self.local_address_label)
+        layout.addWidget(QLabel(f"Server port: {PORT}"))
 
         layout.addWidget(QLabel("Players"))
         self.player_rows = []
@@ -59,19 +67,31 @@ class RunnerWindow(QMainWindow):
             enabled.setChecked(True)
             name = QLineEdit("Rubble" if index == 1 else "Sky")
             controller = QComboBox()
-            controller.addItems(["Keyboard", "Game controller"])
+            controller.addItems([
+                "Keyboard AWSD",
+                "Keyboard Arrows",
+                "Game controller",
+            ])
 
-            if index == 2:
+            if index == 1:
+                controller.setCurrentText("Keyboard Arrows")
+            else:
                 controller.setCurrentText("Game controller")
+
+            background_input = QCheckBox("Background SDL input")
+            background_input.setChecked(True)
 
             row.addWidget(enabled)
             row.addWidget(QLabel("Name"))
             row.addWidget(name)
             row.addWidget(QLabel("Controls"))
             row.addWidget(controller)
+            row.addWidget(background_input)
 
             layout.addLayout(row)
-            self.player_rows.append((enabled, name, controller))
+            self.player_rows.append(
+                (enabled, name, controller, background_input)
+            )
 
         buttons = QHBoxLayout()
         self.start_button = QPushButton("Start")
@@ -90,30 +110,74 @@ class RunnerWindow(QMainWindow):
         self.timer.timeout.connect(self.manage_players)
         self.timer.setInterval(250)
 
-    def generate_player_config(self, index, name, controller):
+    def get_local_ip_address(self):
+        try:
+            with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as connection:
+                connection.connect(("192.0.2.1", 80))
+                return connection.getsockname()[0]
+        except OSError:
+            try:
+                return socket.gethostbyname(socket.gethostname())
+            except OSError:
+                return "127.0.0.1"
+
+    def generate_player_config(
+            self, index, name, controller, background_input):
         template = GAMEPAD_CONFIG if controller == "Game controller" else KEYBOARD_CONFIG
         config_path = CLIENT_DIR / f"gui-player-{index}.conf"
 
         lines = template.read_text(encoding="utf-8").splitlines()
         replaced_name = False
+        replaced_gui_scaling = False
+        replaced_background_input = False
         output = []
 
         for line in lines:
             if line.strip().startswith("name "):
                 output.append(f"name = {name}")
                 replaced_name = True
+            elif line.strip().startswith("gui_scaling "):
+                output.append("gui_scaling = 2.0")
+                replaced_gui_scaling = True
+            elif line.strip().startswith("allow_background_input "):
+                output.append(
+                    f"allow_background_input = "
+                    f"{'true' if background_input else 'false'}"
+                )
+                replaced_background_input = True
+            elif controller == "Keyboard Arrows" and line.strip().startswith("keymap_forward "):
+                output.append("keymap_forward = SYSTEM_SCANCODE_82")
+            elif controller == "Keyboard Arrows" and line.strip().startswith("keymap_backward "):
+                output.append("keymap_backward = SYSTEM_SCANCODE_81")
+            elif controller == "Keyboard Arrows" and line.strip().startswith("keymap_left "):
+                output.append("keymap_left = SYSTEM_SCANCODE_80")
+            elif controller == "Keyboard Arrows" and line.strip().startswith("keymap_right "):
+                output.append("keymap_right = SYSTEM_SCANCODE_79")
             else:
                 output.append(line)
 
         if not replaced_name:
             output.append(f"name = {name}")
+        if not replaced_gui_scaling:
+            output.append("gui_scaling = 2.0")
+        if not replaced_background_input:
+            output.append(
+                f"allow_background_input = "
+                f"{'true' if background_input else 'false'}"
+            )
 
         config_path.write_text("\n".join(output) + "\n", encoding="utf-8")
         return config_path
 
-    def start_process(self, args):
+    def start_process(self, args, background_input=None):
+        environment = os.environ.copy()
+        if background_input is not None:
+            environment["SDL_JOYSTICK_ALLOW_BACKGROUND_EVENTS"] = (
+                "1" if background_input else "0"
+            )
         return subprocess.Popen(
             args,
+            env=environment,
             start_new_session=True,
         )
 
@@ -200,6 +264,10 @@ class RunnerWindow(QMainWindow):
 
         WORLD.mkdir(parents=True, exist_ok=True)
         CLIENT_DIR.mkdir(parents=True, exist_ok=True)
+        SERVER_CONFIG.write_text(
+            "bind_address = 0.0.0.0\nserver_announce = false\n",
+            encoding="utf-8",
+        )
 
         self.running = True
         self.server_status.setText("Starting...")
@@ -221,7 +289,8 @@ class RunnerWindow(QMainWindow):
         if not self.running:
             return
 
-        for index, (enabled, name, controller) in enumerate(self.player_rows, start=1):
+        for index, (enabled, name, controller, background_input) in enumerate(
+                self.player_rows, start=1):
             if not enabled.isChecked():
                 continue
 
@@ -233,6 +302,7 @@ class RunnerWindow(QMainWindow):
                 index,
                 player_name,
                 controller.currentText(),
+                background_input.isChecked(),
             )
             process = self.start_process([
                 str(LUANTI),
@@ -241,9 +311,13 @@ class RunnerWindow(QMainWindow):
                 "--port", str(PORT),
                 "--name", player_name,
                 "--config", str(config_path),
-            ])
+            ], background_input.isChecked())
             self.player_processes[index] = process
-            self.player_threads[index] = (player_name, config_path)
+            self.player_threads[index] = (
+                player_name,
+                config_path,
+                background_input.isChecked(),
+            )
 
         self.server_status.setText("Running")
         QTimer.singleShot(3000, self.update_player_window_titles)
@@ -254,7 +328,7 @@ class RunnerWindow(QMainWindow):
             return
         for index, process in self.player_processes.items():
             if index in self.player_threads:
-                player_name, _ = self.player_threads[index]
+                player_name = self.player_threads[index][0]
                 self.set_player_window_title(process, player_name)
 
     def manage_players(self):
@@ -265,12 +339,12 @@ class RunnerWindow(QMainWindow):
             if process.poll() is None:
                 continue
 
-            player_name, config_path = self.player_threads[index]
+            player_name, config_path, background_input = self.player_threads[index]
             process = self.start_process([
                 str(LUANTI),
                 "--name", player_name,
                 "--config", str(config_path),
-            ])
+            ], background_input)
             self.player_processes[index] = process
         else:
             self.update_player_window_titles()
