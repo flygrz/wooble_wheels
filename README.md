@@ -132,6 +132,32 @@ control the overall output.
 
 ### Play together on one computer
 
+The repository includes a desktop runner for starting and stopping a local
+Wobble Wheels server and up to two player instances. It uses the Snap
+installation at `/snap/bin/luanti`, saves temporary player configs under
+`~/wobble-clients`, and lets each player choose a name and keyboard or game
+controller assignment.
+
+Launch it with:
+
+```sh
+cd ~/repos/wooble_wheels
+./run_local_multiplayer.sh
+```
+
+Requirements are Python 3, PyQt6 and the X11 tools `xprop` and `xwininfo`.
+On Ubuntu or Kubuntu they can be installed with:
+
+```sh
+sudo apt install python3-pyqt6 x11-utils
+```
+
+The runner's **Start** button launches the server and enabled players,
+**Stop** terminates the processes started by the runner, and **Kill all
+Luanti** force-kills all Luanti processes as a recovery action for instances
+left by an earlier launcher. If X11 window PID information is available, the
+runner adds `Luanti - <player name>` to each player's title bar.
+
 Run a local server in a terminal (use a new world, not a single-player world
 that is already open). Keep the test world and client configs in non-hidden
 paths under your home directory: Snap's normal home permission cannot read
